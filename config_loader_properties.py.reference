@@ -1,0 +1,73 @@
+"""
+Every config_loader.py property this project has added, consolidated.
+
+Add whichever of these your Config class doesn't already have — each reads
+one block from config.yaml.reference above. Based on the config_loader.py
+you shared earlier, you already have: postgres, teams, team_categories,
+team_problem_types, departments, jwt_secret, jwt_expire_hours. Still likely
+missing the rest below.
+
+A property that doesn't exist yet is the single most common cause of "I
+added the YAML but the feature doesn't show up" in this whole project —
+config.get() with no matching @property just silently returns nothing,
+with no error anywhere to point at it. If a block in config.yaml.reference
+has no property here, add both together.
+"""
+
+    # Teams
+    @property
+    def teams(self):
+        return self._config.get('teams', [])
+
+    @property
+    def team_categories(self):
+        return self._config.get('team_categories', {})
+
+    @property
+    def team_problem_types(self):
+        return self._config.get('team_problem_types', {})
+
+    @property
+    def departments(self):
+        return self._config.get('departments', [])
+
+    @property
+    def asset_teams(self):
+        return self._config.get('asset_teams', ['it'])
+
+    # Social Media category fields
+    @property
+    def social_media_platforms(self):
+        return self._config.get('social_media_platforms', [])
+
+    @property
+    def social_media_sources(self):
+        return self._config.get('social_media_sources', [])
+
+    @property
+    def social_media_accounts(self):
+        return self._config.get('social_media_accounts', [])
+
+    # Config-driven category question forms
+    @property
+    def category_forms(self):
+        return self._config.get('category_forms', {})
+
+    # SSO (ADFS via OIDC)
+    @property
+    def oidc(self):
+        return self._config.get('oidc', {})
+
+    # Session signing
+    @property
+    def jwt_secret(self):
+        return self._config.get('jwt', {}).get('secret')
+
+    @property
+    def jwt_expire_hours(self):
+        return self._config.get('jwt', {}).get('expire_hours', 8)
+
+    # Postgres (NOT yet wired into the running app)
+    @property
+    def postgres(self):
+        return self._config.get('postgres', {})

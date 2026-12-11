@@ -1,0 +1,158 @@
+.login-page {
+  display: grid;
+  grid-template-columns: minmax(320px, 5fr) 7fr;
+  min-height: 100vh;
+  background: var(--surface);
+}
+
+/* ── Brand panel ───────────────────────────────────────────────────────── */
+
+.login-aside {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 48px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 0% 100%, rgba(214, 58, 85, 0.22), transparent 60%),
+    linear-gradient(160deg, #0b2545 0%, #0e2f57 55%, #13315c 100%);
+  color: #fff;
+}
+
+/* A faint grid — a nod to a yard/floor plan, not decoration for its own sake. */
+.login-aside::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+}
+
+.login-aside-inner {
+  position: relative;
+  max-width: 380px;
+}
+
+.login-aside-name {
+  margin: 18px 0 6px;
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.login-aside-line {
+  margin: 0;
+  color: var(--brand-ink);
+  font-size: var(--fs-base);
+  line-height: 1.55;
+}
+
+/* ── Form side ─────────────────────────────────────────────────────────── */
+
+.login-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 24px 40px;
+  background: var(--bg);
+}
+
+.login-lang {
+  position: absolute;
+  top: 20px;
+  inset-inline-end: 24px;
+}
+
+.login-box {
+  width: 100%;
+  max-width: 400px;
+  padding: 36px 32px 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.login-brand {
+  margin-bottom: 24px;
+}
+
+.login-mark {
+  display: none;
+}
+
+.login-title {
+  margin: 0 0 4px;
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.login-sub {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.input-lg {
+  min-height: 42px;
+  font-size: var(--fs-base);
+}
+
+.login-submit {
+  width: 100%;
+  height: 42px;
+  margin-top: 4px;
+  font-size: var(--fs-base);
+}
+
+.login-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 20px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+/* A labelled rule between SSO and the password form, so the two read as
+   alternatives rather than steps in one sequence. */
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+@media (max-width: 860px) {
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+
+  .login-aside {
+    display: none;
+  }
+
+  .login-mark {
+    display: block;
+    margin-bottom: 16px;
+  }
+
+  .login-box {
+    padding: 28px 22px 22px;
+  }
+}

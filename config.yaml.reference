@@ -1,0 +1,142 @@
+# ============================================================================
+# REFERENCE ONLY — do not copy this whole file over your real config.yaml.
+#
+# This shows every block this package's features expect, in one place,
+# because they were introduced piecemeal across many rounds and documented
+# across five separate files (CATEGORY-FORMS.md, SSO-SETUP.md,
+# ELASTIC-LOGGING.md, POSTGRES-MIGRATION.md, DEPLOY.md). Diff this against
+# your real config.yaml and add whichever blocks you're missing — everything
+# here is additive to what you already have (branding, database, tickets,
+# requests, uploads, account_types, rooms, sla_defaults, active_directory's
+# existing connection settings, etc. — none of that is repeated below).
+#
+# Based on the config_loader.py you shared earlier in this project, you
+# already have: postgres, teams, team_categories, team_problem_types,
+# departments, jwt_secret, jwt_expire_hours. Still likely missing:
+# asset_teams, social_media_platforms/sources/accounts, category_forms, oidc.
+# ============================================================================
+
+branding:
+  app_name: ParkMaster
+
+# ── Teams ────────────────────────────────────────────────────────────────
+teams:
+  - id: it
+    name: IT
+    name_he: מחלקת IT
+  - id: tech
+    name: Tech
+    name_he: צוות טכני
+
+team_categories:
+  it: [Network, Hardware, Software, Access, Other, Social Media]
+  tech: [Machinery, Electrical, Facilities, Other]
+
+team_problem_types:
+  tech:
+    - Machine stoppage
+    - Abnormal noise
+    - Calibration drift
+    - Safety fault
+
+departments:
+  - Production
+  - Logistics
+  - Quality
+  - Finance
+  - HR
+
+# Which teams collect an asset tag on new tickets. Defaults to [it] if omitted.
+asset_teams: [it]
+
+# ── Social Media category fields ────────────────────────────────────────
+social_media_platforms:
+  - Facebook
+  - Instagram
+  - LinkedIn
+  - X / Twitter
+  - TikTok
+
+social_media_sources:
+  - Marketing request
+  - Customer complaint
+  - Internal request
+
+social_media_accounts:
+  - Company Facebook Page
+  - Company Instagram
+  - Company LinkedIn
+
+# ── Config-driven category question forms ───────────────────────────────
+# Optional. See CATEGORY-FORMS.md for the full field reference — text,
+# textarea, select, multiselect, checkbox, show_if conditions. Leave as {}
+# until you actually define one; a category with no entry here just doesn't
+# get one of these forms.
+category_forms: {}
+
+# ── Active Directory ─────────────────────────────────────────────────────
+active_directory:
+  # ... your existing server/port/base_dn/user_search_base/etc. stay as-is ...
+
+  # Service account for SSO's directory lookup (display name + group
+  # membership) — independent of whether direct LDAP password-bind login
+  # (active_directory.enabled) is turned on at all.
+  bind_dn: "svc-helpdesk@company.local"
+  bind_password: "..."
+
+  role_mapping:
+    "CN=IT-Staff,OU=Groups,DC=company,DC=local": it_staff
+    "CN=Tech-Staff,OU=Groups,DC=company,DC=local": it_staff
+    "CN=IT-Admins,OU=Groups,DC=company,DC=local": system_admin
+    default: user
+
+  team_mapping:
+    "CN=Tech-Staff,OU=Groups,DC=company,DC=local": tech
+    "CN=IT-Staff,OU=Groups,DC=company,DC=local": it
+    default: it
+
+# ── SSO (ADFS via OIDC) ──────────────────────────────────────────────────
+# See SSO-SETUP.md for the ADFS-side app registration this depends on.
+oidc:
+  enabled: true
+  discovery_url: "https://adfs.company.local/adfs/.well-known/openid-configuration"
+  client_id: "..."
+  client_secret: "..."
+  redirect_uri: "https://helpdesk.company.local/api/v1/auth/sso/callback"
+  scope: "openid profile email"
+
+  # Internal ADFS uses a private CA — point at its bundle. verify_ssl: false
+  # disables TLS checking entirely; only for a first-day problem, never to run.
+  ca_bundle: "C:/certs/company-root-ca.pem"
+
+  # Only true once the app is actually served over HTTPS — on plain HTTP a
+  # secure cookie is silently dropped and login fails with no visible error.
+  cookie_secure: false
+
+  button_label: "Sign in with company account"
+
+  # Optional — only if verifying an audience mismatch on ADFS 2016, or your
+  # claim rules name things differently than the defaults expect.
+  # verify_audience: true
+  # resource: "urn:helpdesk-api"
+  # lookup_ad_display_name: true
+  # username_claim: upn
+  # group_claim: group
+  # display_name_claim: displayname
+
+# ── Session signing ──────────────────────────────────────────────────────
+jwt:
+  secret: "..."   # generate: python -c "import secrets; print(secrets.token_urlsafe(48))"
+  expire_hours: 8
+
+# ── Postgres (NOT yet wired into the running app — see
+#    postgres-migration-in-progress/README.md before using this) ─────────
+postgres:
+  host: localhost
+  port: 5432
+  name: ticketmaster
+  user: ticketmaster_user
+  password: "..."
+  sslmode: prefer
+  pool_min: 2
+  pool_max: 10

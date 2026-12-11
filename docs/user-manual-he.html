@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TicketMaster — מדריך למשתמש</title>
+<style>
+  :root{
+    --ink:#1f2430; --muted:#5b6472; --line:#e3e7ee; --bg:#ffffff;
+    --accent:#0d6efd; --accent-soft:#eaf1ff; --chip:#f3f5f9; --warn:#b4530a; --warn-soft:#fff4e8;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",Arial,"Helvetica Neue",sans-serif;line-height:1.75;font-size:16px}
+  .wrap{max-width:860px;margin:0 auto;padding:32px 22px 80px}
+  header.cover{border-bottom:3px solid var(--accent);padding-bottom:18px;margin-bottom:26px}
+  header.cover h1{font-size:30px;margin:0 0 4px}
+  header.cover p{margin:0;color:var(--muted)}
+  h2{font-size:22px;margin:38px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  h3{font-size:18px;margin:22px 0 6px;color:#2a3140}
+  p{margin:8px 0}
+  ul,ol{margin:8px 0 8px 0;padding-inline-start:26px}
+  li{margin:4px 0}
+  a{color:var(--accent);text-decoration:none}
+  code{background:var(--chip);padding:1px 6px;border-radius:6px;font-size:.92em;
+    font-family:Consolas,"Courier New",monospace;direction:ltr;display:inline-block}
+  .toc{background:var(--chip);border:1px solid var(--line);border-radius:var(--radius);padding:16px 22px;margin:8px 0 10px}
+  .toc h2{border:0;margin:0 0 8px;font-size:17px}
+  .toc ol{margin:0;padding-inline-start:22px}
+  .toc a{color:var(--ink)}
+  .note{background:var(--accent-soft);border:1px solid #cfe0ff;border-radius:var(--radius);
+    padding:12px 16px;margin:14px 0}
+  .warn{background:var(--warn-soft);border:1px solid #f3d6b5;border-radius:var(--radius);
+    padding:12px 16px;margin:14px 0;color:#6b3908}
+  .role{display:inline-block;background:var(--accent);color:#fff;border-radius:20px;
+    padding:1px 10px;font-size:13px;margin-inline-start:6px;vertical-align:middle}
+  .role.staff{background:#6f42c1}
+  .role.admin{background:#1b7f4b}
+  table{border-collapse:collapse;width:100%;margin:12px 0}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:right;vertical-align:top}
+  th{background:var(--chip)}
+  .steps{counter-reset:step;list-style:none;padding:0}
+  .steps>li{counter-increment:step;position:relative;padding:4px 40px 4px 0;margin:8px 0}
+  .steps>li::before{content:counter(step);position:absolute;right:0;top:2px;width:26px;height:26px;
+    background:var(--accent);color:#fff;border-radius:50%;text-align:center;line-height:26px;font-size:14px;font-weight:700}
+  footer{margin-top:50px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+  @media print{
+    .wrap{max-width:none;padding:0 6mm}
+    h2{page-break-after:avoid} h3{page-break-after:avoid}
+    .note,.warn,table{page-break-inside:avoid}
+    a{color:var(--ink)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="cover">
+  <h1>TicketMaster — מדריך למשתמש</h1>
+  <p>מערכת פניות ה־IT הפנים־ארגונית · עודכן בדצמבר 2026</p>
+</header>
+
+<nav class="toc">
+  <h2>תוכן העניינים</h2>
+  <ol>
+    <li><a href="#intro">מבוא</a></li>
+    <li><a href="#login">כניסה למערכת</a></li>
+    <li><a href="#home">מסך הבית ולוח הבקרה</a></li>
+    <li><a href="#new">פתיחת פנייה חדשה</a></li>
+    <li><a href="#track">מעקב וחיפוש פניות</a></li>
+    <li><a href="#ticket">עבודה בתוך פנייה</a></li>
+    <li><a href="#staff">עבודת צוות התמיכה</a></li>
+    <li><a href="#tasks">משימות</a></li>
+    <li><a href="#admin">ניהול המערכת</a></li>
+    <li><a href="#analysis">ניתוח ודוחות</a></li>
+    <li><a href="#faq">שאלות נפוצות ופתרון תקלות</a></li>
+  </ol>
+</nav>
+
+<p>לצד כל נושא מופיע תג התפקיד שרלוונטי לו:
+  <span class="role">משתמש</span>
+  <span class="role staff">צוות</span>
+  <span class="role admin">מנהל</span>
+  נושא ללא תג מתאים לכולם.
+</p>
+
+<h2 id="intro">1. מבוא</h2>
+<p>TicketMaster היא מערכת לניהול פניות תמיכה בארגון. דרכה אפשר לפתוח פניות לצוות ה־IT או לצוות הטכני, לעקוב אחר הטיפול בהן, להוסיף הערות ולצרף קבצים. המערכת תומכת בעברית ובאנגלית, ומחליפה שפה וכיוון טקסט אוטומטית.</p>
+<p>המערכת נפתחת בדפדפן בכתובת שסופקה לכם על־ידי ה־IT. אין צורך בהתקנה.</p>
+
+<h2 id="login">2. כניסה למערכת</h2>
+<p>ישנן שתי דרכי כניסה, בהתאם להגדרת הארגון:</p>
+<ul>
+  <li><strong>כניסה אוטומטית (SSO)</strong> — אם הוגדרה, המערכת מזהה אתכם לפי חשבון המשתמש של הרשת ללא הקלדת סיסמה.</li>
+  <li><strong>שם משתמש וסיסמה</strong> — הקלידו את שם המשתמש הארגוני והסיסמה. שם המשתמש אינו רגיש לאותיות גדולות/קטנות.</li>
+</ul>
+<div class="note">אם אחרי הכניסה הופיעה שוב בקשת סיסמה, פנו ל־IT — ייתכן שנדרשת הגדרה חד־פעמית בדפדפן.</div>
+<p>להחלפת שפה: השתמשו בכפתור השפה בראש המסך. ליציאה: תפריט המשתמש → התנתקות.</p>
+
+<h2 id="home">3. מסך הבית ולוח הבקרה</h2>
+<p>לאחר הכניסה מוצג מסך הבית:</p>
+<ul>
+  <li><span class="role">משתמש</span> רואה את הפניות שפתח ואת מצבן.</li>
+  <li><span class="role staff">צוות</span> / <span class="role admin">מנהל</span> רואים לוח בקרה עם מספרי פניות פתוחות, לא־משויכות, זמני תגובה וטיפול ועמידה ב־SLA — מצומצם לצוות שלהם (מנהל יכול לבחור צוות).</li>
+</ul>
+
+<h2 id="new">4. פתיחת פנייה חדשה</h2>
+<ol class="steps">
+  <li>לחצו על <strong>פנייה חדשה</strong>.</li>
+  <li>בחרו <strong>קטגוריה</strong> (רשימת הקטגוריות תלויה בצוות שאליו הפנייה מופנית).</li>
+  <li>מלאו <strong>נושא</strong> ו<strong>תיאור</strong> ברורים.</li>
+  <li>בחרו <strong>חדר</strong> ו<strong>מחלקה</strong> אם מתבקש.</li>
+  <li>קבעו <strong>עדיפות</strong> (נמוכה / בינונית / גבוהה).</li>
+  <li>אם לקטגוריה שבחרתם מוגדרות שאלות נוספות, ימלא אותן אזור "פרטים נוספים".</li>
+  <li>צרפו קובץ במידת הצורך ולחצו <strong>שליחה</strong>.</li>
+</ol>
+<p>עם השליחה נוצר מספר פנייה (למשל <code>TKT-1234</code>) שישמש למעקב. שדות חובה המסומנים מאומתים גם בשרת.</p>
+
+<h2 id="track">5. מעקב וחיפוש פניות</h2>
+<ul>
+  <li><strong>הפניות שלי</strong> — רשימת הפניות שפתחתם או שאתם משתפי פעולה בהן, כולל פניות שחוצות צוותים.</li>
+  <li><strong>חיפוש לפי מספר</strong> — הזינו את מספר הפנייה לאיתור מהיר.</li>
+  <li>זמני הפניות מוצגים לפי השעה המקומית שלכם.</li>
+</ul>
+
+<h2 id="ticket">6. עבודה בתוך פנייה</h2>
+<p>במסך הפנייה אפשר:</p>
+<ul>
+  <li><strong>להוסיף הערה</strong> ולנהל התכתבות על הפנייה.</li>
+  <li><strong>לתייג משתמש</strong> בהערה באמצעות <code>@</code> — השם יסומן והמשתמש יכול לקבל התראה.</li>
+  <li><strong>לצרף משתפי פעולה</strong> — אנשים נוספים שיוכלו לראות את הפנייה ולעקוב אחריה.</li>
+  <li><span class="role">משתמש</span> <strong>לסגור פנייה שפתחתם</strong> כשנפתרה — תוצג הודעת אישור.</li>
+</ul>
+<div class="note">לאחר שפנייה נסגרה, רק מנהל יכול לפתוח אותה מחדש.</div>
+
+<h2 id="staff">7. עבודת צוות התמיכה <span class="role staff">צוות</span></h2>
+<ul>
+  <li><strong>שיוך</strong> — שייכו פנייה לעצמכם או לחבר צוות; שעון ה־SLA לתגובה ולפתרון נספר מרגע הפתיחה.</li>
+  <li><strong>עדכון נושא</strong> — אפשר לתקן את נושא הפנייה.</li>
+  <li><strong>סגירה</strong> — סגירת פנייה מחייבת הוספת הערה.</li>
+  <li><strong>בידוד צוותים</strong> — כל צוות רואה את הפניות שלו בלבד; מנהל רואה את כולם.</li>
+</ul>
+
+<h2 id="tasks">8. משימות <span class="role staff">צוות</span></h2>
+<p>משימות הן פריטי עבודה פנימיים של ה־IT, שאפשר לקשר לפנייה. לכל משימה יש אחראי, יוצר, סטטוס (ממתינה / בביצוע / הושלמה / בוטלה) ועדיפות. סיום או ביטול משימה מחייבים הערה, ומשימה שהושלמה או בוטלה אינה נפתחת מחדש. רשימת "המשימות שלי" מציגה את שם האחראי.</p>
+
+<h2 id="admin">9. ניהול המערכת <span class="role admin">מנהל</span></h2>
+<p>מסך <strong>ניהול</strong> מרכז את הגדרות המערכת. כל שינוי נכנס לתוקף מיד, ללא צורך בעריכת קבצים או הפעלה מחדש של השרת.</p>
+
+<h3>משתמשים</h3>
+<p>חיפוש משתמשים, שינוי <strong>תפקיד</strong> (משתמש / צוות / מנהל), העברה בין <strong>צוותים</strong>, ו<strong>איפוס סיסמה</strong> מקומית. אי אפשר להסיר לעצמכם הרשאת מנהל.</p>
+
+<h3>יעדי תגובה (SLA)</h3>
+<p>הגדרת זמן תגובה ראשונית וזמן פתרון לכל רמת עדיפות (נשמר בשעות, מתורגם לדקות).</p>
+
+<h3>צוותים</h3>
+<p>הוספה, שינוי שם (באנגלית ובעברית) והסרה של צוותים. ה<strong>מזהה</strong> (ID) הוא מפתח קבוע ואינו משתנה בשינוי שם. לא ניתן להסיר את צוות ברירת המחדל, ולא צוות שעדיין משויכים אליו משתמשים.</p>
+
+<h3>קטגוריות לפי צוות</h3>
+<p>בחרו צוות וסמנו אילו קטגוריות הוא מציע. אפשר גם להוסיף קטגוריה חדשה. ביטול כל הסימונים מחזיר את הצוות לרשימת הקטגוריות הכללית.</p>
+
+<h3>מחלקות</h3>
+<p>ניהול רשימת המחלקות שמוצגת בפנייה (הוספה/הסרה). הסרת מחלקה אינה משנה פניות קיימות.</p>
+
+<h3>חדרים</h3>
+<p>ניהול רשימת החדרים (שם וקומה). הסרת חדר מנקה את ההפניה אליו בפניות קיימות אך שומרת את שם החדר שנרשם.</p>
+
+<h3>שדות לפי קטגוריה (בונה השדות)</h3>
+<p>בחרו קטגוריה והגדירו את השאלות הנוספות שיוצגו עבורה בפנייה. לכל שדה אפשר לקבוע:</p>
+<table>
+  <tr><th>מאפיין</th><th>משמעות</th></tr>
+  <tr><td>תווית (אנגלית/עברית)</td><td>הטקסט שמוצג למשתמש</td></tr>
+  <tr><td>סוג</td><td>טקסט קצר / טקסט ארוך / רשימה נפתחת / בחירה מרובה / תיבת סימון</td></tr>
+  <tr><td>חובה</td><td>האם השדה נדרש (לא רלוונטי לתיבת סימון)</td></tr>
+  <tr><td>אפשרויות</td><td>לרשימה/בחירה מרובה — אפשרות בכל שורה, או שימוש ברשימה משותפת</td></tr>
+  <tr><td>הצג רק אם</td><td>הצגת השדה בתנאי שערך שדה אחר שווה לערך מסוים</td></tr>
+  <tr><td>מזהה שדה</td><td>המפתח שבו נשמרת התשובה — אל תשנו אותו אחרי שקיימות פניות</td></tr>
+</table>
+<div class="warn">מזהה השדה (ID) הוא קבוע: אם תשנו אותו לאחר שכבר נפתחו פניות, תשובות ישנות יישארו תחת המזהה הישן.</div>
+
+<h2 id="analysis">10. ניתוח ודוחות <span class="role staff">צוות</span></h2>
+<p>מסך <strong>ניתוח</strong> מציג פילוחים וגרפים: לפי סטטוס, עדיפות, סוג, <strong>מחלקה</strong>, חדר, מבקש ואחראי (לפניות), וכן פילוחי משימות. אפשר לבחור טווח זמן (7 / 30 / 90 ימים / הכול), ומנהל יכול לסנן לפי צוות.</p>
+
+<h2 id="faq">11. שאלות נפוצות ופתרון תקלות</h2>
+<h3>שכחתי סיסמה / ננעלתי בחוץ</h3>
+<p>פנו למנהל המערכת לאיפוס סיסמה מקומית, או התחברו דרך חשבון הרשת (SSO) אם מוגדר.</p>
+<h3>הקטגוריה שאני צריך לא מופיעה</h3>
+<p>רשימת הקטגוריות תלויה בצוות. אם חסרה קטגוריה, בקשו ממנהל להוסיף אותה לצוות במסך הניהול (קטגוריות לפי צוות).</p>
+<h3>שדה נוסף שהגדרתי לא מופיע בפנייה</h3>
+<p>ודאו שהקטגוריה שאליה שייכתם את השדות אכן זמינה לצוות הרלוונטי, ושהשינוי נשמר.</p>
+<h3>הזמנים נראים שגויים</h3>
+<p>הזמנים מוצגים לפי אזור הזמן של הדפדפן. ודאו שהשעה במחשב נכונה.</p>
+<h3>לא מגיעות התראות במייל</h3>
+<p>התראות המייל הן אופציונליות ותלויות בהגדרת הארגון; פנו ל־IT.</p>
+
+<footer>
+  TicketMaster — מדריך למשתמש · למידע טכני ראו מסמך העיצוב של המערכת (System Design Document).
+</footer>
+
+</div>
+</body>
+</html>

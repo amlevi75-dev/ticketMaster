@@ -1,0 +1,59 @@
+/* Tasks reuse the ticket styles (Tickets.css). Only what differs lives here. */
+
+.filterbar-tasks {
+  grid-template-columns: repeat(3, minmax(150px, 220px)) auto;
+  justify-content: start;
+}
+
+@media (max-width: 700px) {
+  .filterbar-tasks {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tasks-table tr.is-overdue td:first-child {
+  box-shadow: inset 3px 0 0 var(--pr-high);
+}
+
+[dir='rtl'] .tasks-table tr.is-overdue td:first-child {
+  box-shadow: inset -3px 0 0 var(--pr-high);
+}
+
+.is-overdue-text {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.task-avatar {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.status-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-pick .select {
+  width: auto;
+  min-width: 160px;
+}
+
+.composer.is-closing {
+  background: var(--ok-soft);
+}
+
+/* The reason an action is unavailable belongs next to the action. */
+.blocked-hint {
+  margin: 0;
+  color: var(--warn-ink);
+}
+
+.linked-note {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-md);
+  color: var(--text-muted);
+}

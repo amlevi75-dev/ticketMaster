@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="12" fill="#001f3f"/>
+  <!-- Ticket body with the classic notches top and bottom -->
+  <path fill="#17a2b8" d="M14 20h36a4 4 0 0 1 4 4v6a4 4 0 0 0 0 8v6a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4v-6a4 4 0 0 0 0-8v-6a4 4 0 0 1 4-4z"/>
+  <!-- Perforation line -->
+  <line x1="38" y1="22" x2="38" y2="46" stroke="#001f3f" stroke-width="2.5" stroke-dasharray="3 3"/>
+</svg>

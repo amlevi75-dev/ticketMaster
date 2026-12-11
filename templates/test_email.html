@@ -1,0 +1,39 @@
+<!--
+RECONSTRUCTED — self-contained, not extending a base.html I never saw. The
+original styling and layout are gone; this is a plain, functional page for
+the one surviving Jinja route (main.py's /admin/test-email), nothing more.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ app_name }} — Test Email</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 60px auto; color: #222; }
+    h1 { font-size: 1.3rem; }
+    .field { margin-bottom: 14px; }
+    label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 0.9rem; }
+    input[type="email"] { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+    button { padding: 8px 16px; border: none; border-radius: 6px; background: #0d6efd; color: #fff; cursor: pointer; }
+    .msg { padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; }
+    .msg.success { background: #d1e7dd; color: #0f5132; }
+    .msg.danger { background: #f8d7da; color: #842029; }
+    .msg.info { background: #cff4fc; color: #055160; }
+  </style>
+</head>
+<body>
+  <h1>{{ app_name }} — Test Email Configuration</h1>
+
+  {% for m in messages %}
+    <div class="msg {{ m.category }}">{{ m.message }}</div>
+  {% endfor %}
+
+  <form method="post" action="/admin/test-email">
+    <div class="field">
+      <label for="to_email">Send a test email to</label>
+      <input type="email" id="to_email" name="to_email" required placeholder="you@company.local">
+    </div>
+    <button type="submit">Send test email</button>
+  </form>
+</body>
+</html>

@@ -1,0 +1,35 @@
+TicketMaster — three features (Oct 25)
+=======================================
+1. Search tickets by ID (or subject)   -> frontend: TicketsList.jsx
+2. A user can close their own ticket     -> backend: api_tickets.py  + frontend: TicketView.jsx
+3. Staff/admin can edit the subject      -> backend: api_tickets.py  + frontend: TicketView.jsx
+
+FILES CHANGED
+  routes/api_tickets.py                  (backend)
+  frontend-src/src/pages/TicketsList.jsx (frontend)
+  frontend-src/src/pages/TicketView.jsx  (frontend)
+
+DEPLOY
+  BACKEND (features 2 & 3):
+    - Copy routes/api_tickets.py over <project>/routes/api_tickets.py
+    - Restart the NSSM service.
+  FRONTEND (all three features surface in the UI):
+    - These are SOURCE files. Rebuild the frontend (npm run build on Windows),
+      then copy the new dist/ to the server and hard-refresh (Ctrl+F5).
+    - I couldn't pre-build dist/ this time — only these 3 files were available
+      in the session, not the whole frontend tree. If you attach the full
+      frontend-src/ (or the repo), I'll return a built dist/ as before.
+
+NOTES
+  - Search is client-side over the loaded list: matches ticket number or
+    subject, case-insensitive. Clearing filters also clears the search box.
+  - Reporter close: the reporter sees a "Close ticket" card; it sends only
+    status=closed. The server allows a reporter that ONE transition and skips
+    the staff close-rules (assignee + resolution comment + no open tasks).
+    Staff/admin closing still enforces those rules, unchanged.
+  - Subject edit: staff/admin get an "Edit" link by the title; it sends only
+    the subject and is written directly (no other column touched). The change
+    is recorded in the activity trail ("Subject: old -> new").
+  - New UI labels are inlined EN/HE via the lang flag (Search, Edit, Save,
+    Close ticket, ...). If you prefer them in src/i18n/strings.js, say so and
+    I'll move them to proper t() keys.

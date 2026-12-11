@@ -1,0 +1,38 @@
+TICKETMASTER — fixes for the 4 items (Oct 7)
+============================================
+1) Assignee list sorted        -> routes/api_tickets.py  (backend only)
+2) Favicon on every page        -> static/favicon.svg + dist/index.html
+3) Ticket notifications send     -> routes/api_tickets.py + modules/email_helper.py
+4) Team staff emailed on create  -> routes/api_tickets.py + modules/email_helper.py
+
+NO npm build needed — the JS/CSS bundle did not change this round (the only
+frontend change is index.html + the favicon file). The bundle hashes are the
+same ones you already deploy: index-B8X__8xA.js / index-Byok4V6s.css.
+
+DEPLOY
+------
+BACKEND (items 1, 3, 4):
+  - Copy routes/api_tickets.py  -> <app>/routes/api_tickets.py   (overwrite)
+  - Copy modules/email_helper.py -> <app>/modules/email_helper.py (overwrite)
+  - RESTART the NSSM Windows service.
+
+FAVICON (item 2):
+  - Copy static/favicon.svg -> <app>/static/favicon.svg   (new file)
+  - Copy dist/index.html     -> <app>/dist/index.html      (overwrite: adds the
+    <link rel="icon"> and fixes the tab title to "TicketMaster")
+  - Hard-refresh the browser (Ctrl+F5).
+
+NOTES
+-----
+- Notifications only fire if Exchange is enabled in config.yaml (it is, since
+  tagged-user mail already works). The per-event on/off flags live under
+  exchange.settings: send_on_ticket_create, send_on_assignment,
+  send_on_comment_add, notify_reporter, notify_assignee. Defaults are ON.
+- Team-staff-on-create is scoped to the TICKET'S team (staff whose team is
+  that team). It does not blanket-mail every admin across all teams.
+- The assignee now also receives public-comment mail (previously the ticket
+  query never carried the assignee's address, so only tagged users got mail).
+- dist/assets/ is included for completeness but is byte-identical to what you
+  already have.
+
+frontend-src/ index.html is included in case you rebuild later.

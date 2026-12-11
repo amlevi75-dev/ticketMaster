@@ -1,0 +1,35 @@
+# filebeat.yml — ships ParkMaster's structured logs to Elasticsearch.
+#
+# This reads the JSON-lines file the app writes (modules/log_setup.py) and
+# forwards each line as a document with real, typed fields — not one long
+# "message" string. Point elasticsearch.hosts at your existing cluster.
+
+filebeat.inputs:
+  - type: filestream
+    id: parkmaster-app-logs
+    enabled: true
+    paths:
+      - C:/path/to/TicketMaster_v4/logs/app.jsonl   # match log_setup.py's log_dir/filename
+
+    parsers:
+      - ndjson:
+          # Each line is already a full JSON object — parse it directly into
+          # fields (message, level, action, ticket_id, user, ...) rather than
+          # treating the whole line as opaque text.
+          target: ""
+          add_error_key: true
+          overwrite_keys: true
+
+    fields:
+      service: parkmaster
+
+output.elasticsearch:
+  hosts: ["https://your-elasticsearch-host:9200"]
+  # username: "elastic_ingest_user"
+  # password: "..."
+  # api_key: "id:api_key"          # alternative to username/password
+  index: "parkmaster-logs-%{+yyyy.MM.dd}"
+
+setup.ilm.enabled: false   # or configure a policy if you want automatic rollover/retention
+setup.template.name: "parkmaster-logs"
+setup.template.pattern: "parkmaster-logs-*"

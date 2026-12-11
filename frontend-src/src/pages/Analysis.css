@@ -1,0 +1,32 @@
+.analysis-filters {
+  grid-template-columns: auto repeat(3, minmax(150px, 220px));
+  justify-content: start;
+  align-items: center;
+}
+
+@media (max-width: 860px) {
+  .analysis-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .analysis-filters .segmented {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+.chart-body {
+  min-height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 8px;
+  border-radius: 2px;
+  vertical-align: 0;
+}

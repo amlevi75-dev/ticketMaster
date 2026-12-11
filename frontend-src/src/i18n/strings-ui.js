@@ -1,0 +1,363 @@
+/**
+ * Strings added with the "Quiet console" redesign.
+ *
+ * Kept in their own file and deep-merged into strings.js, so the original
+ * table stays readable and this round's additions are easy to review.
+ * Every key exists in both languages.
+ */
+
+export const EXTRA_EN = {
+  common: {
+    language: 'Language',
+    skipToContent: 'Skip to content',
+    menu: 'Menu',
+    mainNav: 'Main',
+    confirm: 'Confirm',
+    breadcrumb: 'Breadcrumb',
+    reset: 'Reset',
+  },
+
+  login: {
+    heading: 'Sign in',
+    tagline: 'Report a problem, follow it to done, and keep the yard running.',
+    needUsername: 'Enter your username.',
+    needPassword: 'Enter your password.',
+  },
+
+  dashboard: {
+    reportLead: 'Something not working? Tell us and follow it here.',
+    reportProblem: 'Report a problem',
+    summary: '{open} open · {resolved} resolved · {total} in total',
+    activeTickets: 'Your open tickets',
+    seeAll: 'See all',
+    nothingOpen: 'Nothing open right now',
+    nothingOpenHint: 'When you report a problem, you can follow it here.',
+    recentlyDone: 'Recently resolved',
+    timePeriod: 'Time period',
+    needsOwner: 'Need an owner',
+    allOwned: 'Everything has an owner',
+    ofTotal: 'of {n} in period',
+    slaTarget: 'Target {pct}%',
+    targets: 'Respond {fr} min · Resolve {res} h',
+    assigned: 'Assigned',
+  },
+
+  ticket: {
+    openedAgo: 'Opened {when}',
+    fieldUpdated: '{field} updated.',
+    assignToMe: 'Assign to me',
+    reported: 'reported',
+    conversation: 'Conversation',
+    subjectEmpty: 'The subject can’t be empty.',
+    editSubject: 'Edit subject',
+
+    filters: {
+      label: 'Filters',
+      searchPlaceholder: 'Search by ticket # or subject…',
+      anyAssignee: 'Any assignee',
+      more: 'More filters',
+      remove: 'Remove filter: {name}',
+      searchScope: 'Searching only the tickets loaded with the current status filter.',
+      searchAll: 'Search all statuses',
+    },
+
+    comments: {
+      saved: 'Comment updated.',
+      deleted: 'Comment deleted.',
+      deleteTitle: 'Delete this comment?',
+      mode: 'Message type',
+      reply: 'Reply',
+      internalNote: 'Internal note',
+      internalPlaceholder: 'Only staff will see this note…',
+      internalHint: 'Internal — the reporter will not see this. Type @ to mention a colleague.',
+      addNote: 'Add internal note',
+      sendReply: 'Send reply',
+      noteAdded: 'Internal note added.',
+      replySent: 'Comment added.',
+      placeholder: 'Write a reply…',
+    },
+
+    attachments: {
+      drop: 'Drop files here or click to browse',
+    },
+
+    activity: {
+      changedStatus: 'changed the status to {status}',
+      actions: {
+        updated: 'updated the ticket',
+        mentioned: 'mentioned',
+        'edited a comment': 'edited a comment',
+        'deleted a comment': 'deleted a comment',
+        uploaded: 'attached a file',
+        'added collaborator': 'added a collaborator',
+        'removed collaborator': 'removed a collaborator',
+      },
+    },
+
+    closeOwn: {
+      title: 'Close this ticket?',
+      confirm: 'You can always open a new one if the problem comes back.',
+      button: 'My issue is resolved',
+      closing: 'Closing…',
+      lead: 'Sorted? Close the ticket so the team knows.',
+    },
+
+    new: {
+      lead: 'Three short steps. The more precise you are, the faster it gets solved.',
+      stepAbout: 'What is it about?',
+      stepDescribe: 'Describe the problem',
+      stepWhere: 'Where, and how urgent',
+      required: 'This field is required.',
+      descriptionShortHint: 'What’s wrong, what you were doing, and when it started.',
+      priorityHint: 'Staff may adjust this after reviewing the ticket.',
+      guideTitle: 'A good ticket includes',
+      discardTitle: 'Discard this ticket?',
+      discardText: 'What you’ve typed will be lost.',
+      discard: 'Discard',
+      keepEditing: 'Keep editing',
+    },
+  },
+
+  task: {
+    viewLabel: 'Which tasks',
+    overdueBy: 'Overdue {n}d',
+    dueOn: 'Due {date}',
+    noDescription: 'No description.',
+    statusSaved: 'Marked as {status}.',
+    outcomePlaceholder: 'Describe the outcome — required to close the task…',
+    outcomeNote: 'Outcome note',
+    setStatus: 'Status',
+    saveAs: 'Save as {status}',
+    filters: {
+      createdAnytime: 'Created any time',
+    },
+  },
+
+  analysis: {
+    countIn: {
+      tickets: '{n} tickets · {period}',
+      tasks: '{n} tasks · {period}',
+    },
+    exportCsv: 'Export CSV',
+    share: 'Share',
+  },
+
+  admin: {
+    lead: 'People, access and response targets.',
+    actions: 'Actions',
+    searchPeople: 'Search people…',
+    allRoles: 'All roles',
+    activeOnly: 'Active',
+    inactiveOnly: 'Inactive',
+    everyone: 'Everyone',
+    noneHere: 'No one matches these filters.',
+    roleFor: 'Role for {name}',
+    teamFor: 'Team for {name}',
+    ownRole: 'You can’t change your own role.',
+    confirmRoleTitle: 'Change role?',
+    confirmRole: '{name} will go from {from} to {to}. This changes what they can see and do.',
+    changeRole: 'Change role',
+    roleChanged: '{name} is now {role}.',
+    confirmTeamTitle: 'Move to another team?',
+    confirmTeam: '{name} will move to {team} and see that team’s tickets.',
+    moveTeam: 'Move',
+    teamChanged: '{name} moved.',
+    resetPasswordFor: 'Reset password for {name}',
+    pwLead: 'Set a new local password and share it with them securely.',
+    newPassword: 'New password',
+    confirmPassword: 'Confirm password',
+    pwRule: 'At least 6 characters.',
+    pwTooShort: 'The password must be at least 6 characters.',
+    pwMismatch: 'The passwords don’t match.',
+    show: 'Show',
+    hide: 'Hide',
+    generate: 'Generate a strong password',
+    copy: 'Copy',
+    setPassword: 'Set password',
+    hours: 'hours',
+    hoursShort: 'h',
+    hoursHint: 'In hours, counted from when the ticket is opened.',
+    statusValue: {
+      active: 'Active',
+      inactive: 'Inactive',
+    },
+  },
+}
+
+export const EXTRA_HE = {
+  common: {
+    language: 'שפה',
+    skipToContent: 'דלג לתוכן',
+    menu: 'תפריט',
+    mainNav: 'ניווט ראשי',
+    confirm: 'אישור',
+    breadcrumb: 'נתיב ניווט',
+    reset: 'איפוס',
+  },
+
+  login: {
+    heading: 'כניסה',
+    tagline: 'מדווחים על תקלה, עוקבים עד לפתרון, והחצר ממשיכה לעבוד.',
+    needUsername: 'יש להזין שם משתמש.',
+    needPassword: 'יש להזין סיסמה.',
+  },
+
+  dashboard: {
+    reportLead: 'משהו לא עובד? ספרו לנו ועקבו כאן.',
+    reportProblem: 'דיווח על תקלה',
+    summary: '{open} פתוחות · {resolved} נפתרו · {total} בסך הכל',
+    activeTickets: 'הקריאות הפתוחות שלך',
+    seeAll: 'הצג הכל',
+    nothingOpen: 'אין כרגע קריאות פתוחות',
+    nothingOpenHint: 'כשתדווחו על תקלה, תוכלו לעקוב אחריה כאן.',
+    recentlyDone: 'נפתרו לאחרונה',
+    timePeriod: 'תקופה',
+    needsOwner: 'ממתינות לגורם מטפל',
+    allOwned: 'לכל קריאה יש גורם מטפל',
+    ofTotal: 'מתוך {n} בתקופה',
+    slaTarget: 'יעד {pct}%',
+    targets: 'מענה {fr} דק׳ · פתרון {res} ש׳',
+    assigned: 'הוקצו',
+  },
+
+  ticket: {
+    openedAgo: 'נפתחה {when}',
+    fieldUpdated: '{field} עודכן.',
+    assignToMe: 'הקצה אליי',
+    reported: 'דיווח/ה',
+    conversation: 'שיחה',
+    subjectEmpty: 'נושא לא יכול להיות ריק.',
+    editSubject: 'עריכת נושא',
+
+    filters: {
+      label: 'מסננים',
+      searchPlaceholder: 'חיפוש לפי מספר קריאה או נושא…',
+      anyAssignee: 'כל גורם מטפל',
+      more: 'מסננים נוספים',
+      remove: 'הסרת מסנן: {name}',
+      searchScope: 'החיפוש כולל רק קריאות שנטענו לפי מסנן הסטטוס הנוכחי.',
+      searchAll: 'חיפוש בכל הסטטוסים',
+    },
+
+    comments: {
+      saved: 'ההערה עודכנה.',
+      deleted: 'ההערה נמחקה.',
+      deleteTitle: 'למחוק את ההערה?',
+      mode: 'סוג הודעה',
+      reply: 'תגובה',
+      internalNote: 'הערה פנימית',
+      internalPlaceholder: 'רק הצוות יראה הערה זו…',
+      internalHint: 'פנימי — המדווח/ת לא יראו זאת. הקלידו @ כדי לתייג עמית.',
+      addNote: 'הוסף הערה פנימית',
+      sendReply: 'שלח תגובה',
+      noteAdded: 'ההערה הפנימית נוספה.',
+      replySent: 'התגובה נוספה.',
+      placeholder: 'כתבו תגובה…',
+    },
+
+    attachments: {
+      drop: 'גררו קבצים לכאן או לחצו לבחירה',
+    },
+
+    activity: {
+      changedStatus: 'שינה/תה את הסטטוס ל{status}',
+      actions: {
+        updated: 'עדכן/ה את הקריאה',
+        mentioned: 'תייג/ה את',
+        'edited a comment': 'ערך/ה הערה',
+        'deleted a comment': 'מחק/ה הערה',
+        uploaded: 'צירף/ה קובץ',
+        'added collaborator': 'הוסיף/ה משתף/ת פעולה',
+        'removed collaborator': 'הסיר/ה משתף/ת פעולה',
+      },
+    },
+
+    closeOwn: {
+      title: 'לסגור את הקריאה?',
+      confirm: 'תמיד אפשר לפתוח קריאה חדשה אם הבעיה חוזרת.',
+      button: 'הבעיה שלי נפתרה',
+      closing: 'סוגר…',
+      lead: 'הסתדר? סגרו את הקריאה כדי שהצוות יידע.',
+    },
+
+    new: {
+      lead: 'שלושה צעדים קצרים. ככל שתדייקו, הפתרון יגיע מהר יותר.',
+      stepAbout: 'במה מדובר?',
+      stepDescribe: 'תיאור הבעיה',
+      stepWhere: 'איפה, ועד כמה דחוף',
+      required: 'שדה חובה.',
+      descriptionShortHint: 'מה לא עובד, מה עשיתם, ומתי זה התחיל.',
+      priorityHint: 'הצוות עשוי לעדכן זאת לאחר בדיקת הקריאה.',
+      guideTitle: 'קריאה טובה כוללת',
+      discardTitle: 'לבטל את הקריאה?',
+      discardText: 'מה שהקלדתם יאבד.',
+      discard: 'בטל קריאה',
+      keepEditing: 'המשך עריכה',
+    },
+  },
+
+  task: {
+    viewLabel: 'אילו משימות',
+    overdueBy: 'באיחור {n} ימים',
+    dueOn: 'יעד {date}',
+    noDescription: 'אין תיאור.',
+    statusSaved: 'סומן כ{status}.',
+    outcomePlaceholder: 'תארו את התוצאה — נדרש לסגירת המשימה…',
+    outcomeNote: 'הערת סיכום',
+    setStatus: 'סטטוס',
+    saveAs: 'שמור כ{status}',
+    filters: {
+      createdAnytime: 'נוצרו בכל זמן',
+    },
+  },
+
+  analysis: {
+    countIn: {
+      tickets: '{n} קריאות · {period}',
+      tasks: '{n} משימות · {period}',
+    },
+    exportCsv: 'ייצוא CSV',
+    share: 'חלק יחסי',
+  },
+
+  admin: {
+    lead: 'אנשים, הרשאות ויעדי מענה.',
+    actions: 'פעולות',
+    searchPeople: 'חיפוש אנשים…',
+    allRoles: 'כל התפקידים',
+    activeOnly: 'פעילים',
+    inactiveOnly: 'לא פעילים',
+    everyone: 'כולם',
+    noneHere: 'אין התאמות למסננים אלה.',
+    roleFor: 'תפקיד עבור {name}',
+    teamFor: 'צוות עבור {name}',
+    ownRole: 'לא ניתן לשנות את התפקיד של עצמך.',
+    confirmRoleTitle: 'לשנות תפקיד?',
+    confirmRole: '{name} יעבור/תעבור מ{from} ל{to}. זה משנה מה הם יכולים לראות ולעשות.',
+    changeRole: 'שנה תפקיד',
+    roleChanged: '{name} כעת {role}.',
+    confirmTeamTitle: 'להעביר לצוות אחר?',
+    confirmTeam: '{name} יועבר/תועבר ל{team} ויראו את הקריאות של הצוות הזה.',
+    moveTeam: 'העבר',
+    teamChanged: '{name} הועבר/ה.',
+    resetPasswordFor: 'איפוס סיסמה עבור {name}',
+    pwLead: 'הגדירו סיסמה מקומית חדשה ומסרו אותה בצורה מאובטחת.',
+    newPassword: 'סיסמה חדשה',
+    confirmPassword: 'אימות סיסמה',
+    pwRule: 'לפחות 6 תווים.',
+    pwTooShort: 'הסיסמה חייבת להכיל לפחות 6 תווים.',
+    pwMismatch: 'הסיסמאות אינן תואמות.',
+    show: 'הצג',
+    hide: 'הסתר',
+    generate: 'צור סיסמה חזקה',
+    copy: 'העתק',
+    setPassword: 'הגדר סיסמה',
+    hours: 'שעות',
+    hoursShort: 'ש׳',
+    hoursHint: 'בשעות, מרגע פתיחת הקריאה.',
+    statusValue: {
+      active: 'פעיל',
+      inactive: 'לא פעיל',
+    },
+  },
+}

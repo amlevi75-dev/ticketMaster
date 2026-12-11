@@ -1,0 +1,17 @@
+# secrets & data — never commit
+config.yaml
+*.db
+uploads/
+logs/
+
+# build output & deps
+node_modules/
+frontend-src/node_modules/
+dist/
+__pycache__/
+*.pyc
+
+# packaging / scratch
+*.zip
+probe.py
+reset_pw.py
