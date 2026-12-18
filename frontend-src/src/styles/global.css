@@ -1098,3 +1098,8 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Analysis stat tiles (Open backlog / Overdue / Pending on user) */
+.stat-tile .card-body { text-align: center; padding: 18px 12px; }
+.stat-value { font-size: 30px; font-weight: 700; line-height: 1.1; }
+.stat-label { margin-top: 4px; color: var(--muted, #5b6472); font-size: 13px; }

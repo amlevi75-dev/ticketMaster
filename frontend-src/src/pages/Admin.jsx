@@ -34,6 +34,8 @@ export default function Admin() {
 
       {!data.is_admin && <div className="alert alert-muted">{t('admin.readOnly')}</div>}
 
+      <LicenseBanner license={data.license} t={t} />
+
       <UsersPanel
         users={data.users}
         roles={data.roles}
@@ -1038,11 +1040,12 @@ function TeamsPanel({ teams, canEdit, lang, t, onChanged }) {
   const [nid, setNid] = useState('')
   const [nname, setNname] = useState('')
   const [nnameHe, setNnameHe] = useState('')
+  const [nnotify, setNnotify] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     const d = {}
-    teams.forEach((tm) => { d[tm.id] = { name: tm.name ?? '', name_he: tm.name_he ?? '' } })
+    teams.forEach((tm) => { d[tm.id] = { name: tm.name ?? '', name_he: tm.name_he ?? '', notify_email: tm.notify_email ?? '' } })
     setDrafts(d)
   }, [teams])
 
@@ -1054,7 +1057,9 @@ function TeamsPanel({ teams, canEdit, lang, t, onChanged }) {
     }
     setBusy(true)
     try {
-      const res = await api.saveTeam(tm.id, d.name.trim(), (d.name_he || '').trim() || null)
+      const res = await api.saveTeam(
+        tm.id, d.name.trim(), (d.name_he || '').trim() || null, (d.notify_email || '').trim() || null,
+      )
       onChanged(res.teams)
       toast(t('admin.teamsPanel.saved', { name: d.name.trim() }))
     } catch (e) {
@@ -1089,9 +1094,9 @@ function TeamsPanel({ teams, canEdit, lang, t, onChanged }) {
     if (!id || !nname.trim()) return
     setBusy(true)
     try {
-      const res = await api.saveTeam(id, nname.trim(), nnameHe.trim() || null)
+      const res = await api.saveTeam(id, nname.trim(), nnameHe.trim() || null, nnotify.trim() || null)
       onChanged(res.teams)
-      setNid(''); setNname(''); setNnameHe('')
+      setNid(''); setNname(''); setNnameHe(''); setNnotify('')
       toast(t('admin.teamsPanel.saved', { name: nname.trim() }))
     } catch (e2) {
       toast(e2.message, { tone: 'error', timeout: 7000 })
@@ -1132,6 +1137,12 @@ function TeamsPanel({ teams, canEdit, lang, t, onChanged }) {
                   <input className="input" dir="rtl" value={d.name_he} disabled={!canEdit}
                     onChange={(e) => set({ name_he: e.target.value })} />
                 </div>
+                <div className="field" style={{ flex: '1 1 180px' }}>
+                  <label className="label">{t('admin.teamsPanel.notifyEmail')}</label>
+                  <input className="input" type="email" value={d.notify_email} disabled={!canEdit}
+                    placeholder={t('admin.teamsPanel.notifyPlaceholder')}
+                    onChange={(e) => set({ notify_email: e.target.value })} />
+                </div>
                 {canEdit && (
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => saveRow(tm)} disabled={busy}>
@@ -1160,6 +1171,11 @@ function TeamsPanel({ teams, canEdit, lang, t, onChanged }) {
             <div className="field" style={{ flex: '1 1 130px' }}>
               <label className="label">{t('admin.teamsPanel.nameHe')}</label>
               <input className="input" dir="rtl" value={nnameHe} onChange={(e) => setNnameHe(e.target.value)} autoComplete="off" />
+            </div>
+            <div className="field" style={{ flex: '1 1 160px' }}>
+              <label className="label">{t('admin.teamsPanel.notifyEmail')}</label>
+              <input className="input" type="email" value={nnotify} onChange={(e) => setNnotify(e.target.value)}
+                placeholder={t('admin.teamsPanel.notifyPlaceholder')} autoComplete="off" />
             </div>
             <button className="btn btn-primary btn-sm" disabled={busy || !nid.trim() || !nname.trim()}>
               {t('common.add')}
@@ -1286,5 +1302,38 @@ function TeamCategoriesPanel({ teams, allCategories, teamCategories, canEdit, la
         <p className="hint" style={{ marginTop: 10 }}>{t('admin.teamcats.note')}</p>
       </div>
     </section>
+  )
+}
+
+/* ── License status banner ───────────────────────────────────────────── */
+
+function LicenseBanner({ license, t }) {
+  if (!license) return null
+  const used = license.seats_used ?? 0
+  const limit = license.seats_limit ?? license.max_staff_seats ?? 0
+  const full = used >= limit
+  const danger = !!license.expired
+  const cls = danger ? 'alert alert-danger' : 'alert alert-muted'
+  return (
+    <div className={cls} role="status"
+      style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+      <strong>{t('admin.license.seats', { used, limit })}</strong>
+      {license.is_free_tier ? (
+        <span>
+          {license.expired
+            ? t('admin.license.expired', { date: license.expires || '' })
+            : t('admin.license.free')}
+        </span>
+      ) : (
+        <span>
+          {t('admin.license.licensedTo', { name: license.licensee || '—' })}
+          {' · '}
+          {license.expires
+            ? t('admin.license.expires', { date: license.expires })
+            : t('admin.license.perpetual')}
+        </span>
+      )}
+      {full && !license.is_free_tier && <span>· {t('admin.license.full')}</span>}
+    </div>
   )
 }

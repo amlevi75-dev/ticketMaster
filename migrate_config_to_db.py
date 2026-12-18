@@ -22,7 +22,7 @@ from modules.pg_db import init_pool
 init_pool()  # same call main.py makes; reads config.postgres
 
 from modules.config import config
-from modules.database import CategoryFormDB, RoomDB, TeamCategoryDB, TeamDB
+from modules.database import CategoryFormDB, DepartmentDB, RoomDB, TeamCategoryDB, TeamDB
 
 
 def migrate_category_forms() -> int:
@@ -34,6 +34,18 @@ def migrate_category_forms() -> int:
         CategoryFormDB.upsert(category, fields or [])
         print(f"  category_forms: {category}  ({len(fields or [])} field(s))")
         n += 1
+    return n
+
+
+def migrate_departments() -> int:
+    depts = getattr(config, "departments", []) or []
+    n = 0
+    for d in depts:
+        name = (d if isinstance(d, str) else (d or {}).get("name", "")).strip()
+        if name:
+            DepartmentDB.create(name)  # ON CONFLICT (name) DO NOTHING
+            print(f"  department: {name}")
+            n += 1
     return n
 
 
@@ -65,7 +77,10 @@ def migrate_teams() -> int:
         name = (tm.get("name") or "").strip()
         name_he = (tm.get("name_he") or "").strip() or None
         if tid and name:
-            TeamDB.upsert(tid, name, name_he)
+            # Preserve a notify_email already set in Admin — config doesn't
+            # carry it, so don't clobber it on a re-run.
+            existing = TeamDB.get(tid) or {}
+            TeamDB.upsert(tid, name, name_he, existing.get("notify_email"))
             print(f"  team: {tid} ({name})")
             n += 1
     return n
@@ -88,7 +103,8 @@ if __name__ == "__main__":
     print("Importing config.yaml -> database …")
     nt = migrate_teams()
     ntc = migrate_team_categories()
+    nd = migrate_departments()
     nf = migrate_category_forms()
     nr = migrate_rooms()
-    print(f"Done. {nt} team(s), {ntc} team-category map(s), "
+    print(f"Done. {nt} team(s), {ntc} team-category map(s), {nd} department(s), "
           f"{nf} category form(s), {nr} room(s) imported.")

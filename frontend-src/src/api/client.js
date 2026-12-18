@@ -122,8 +122,8 @@ export const api = {
     request('/admin/departments', { method: 'POST', body: { name } }),
   deleteDepartment: (id) =>
     request(`/admin/departments/${id}`, { method: 'DELETE' }),
-  saveTeam: (id, name, name_he) =>
-    request('/admin/teams', { method: 'POST', body: { id, name, name_he } }),
+  saveTeam: (id, name, name_he, notify_email) =>
+    request('/admin/teams', { method: 'POST', body: { id, name, name_he, notify_email } }),
   saveTeamCategories: (teamId, categories) =>
     request(`/admin/team-categories/${encodeURIComponent(teamId)}`, {
       method: 'PUT',

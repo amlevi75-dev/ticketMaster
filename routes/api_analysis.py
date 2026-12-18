@@ -20,7 +20,8 @@ router = APIRouter(prefix="/api/v1", tags=["api-analysis"])
 # Which views make sense for which entity. The Jinja template hides the
 # irrelevant options; the client needs the same information to do that.
 VIEWS = {
-    "tickets": ["status", "priority", "type", "department", "room", "requester", "assignee"],
+    "tickets": ["status", "priority", "type", "department", "room", "requester", "assignee",
+                "mttr_assignee", "mttr_reporter", "mttr_department"],
     "tasks": ["status", "priority", "assignee", "creator"],
 }
 
@@ -43,6 +44,9 @@ def _fetch(entity: str, view: str, days: Optional[int], team: Optional[str]) -> 
         "assignee": lambda: team_stats.a_by_assignee(team, days),
         "priority": lambda: team_stats.a_by_priority(team, days),
         "status": lambda: team_stats.a_by_status(team, days),
+        "mttr_assignee": lambda: team_stats.mttr_by_assignee(team, days),
+        "mttr_reporter": lambda: team_stats.mttr_by_reporter(team, days),
+        "mttr_department": lambda: team_stats.mttr_by_department(team, days),
     }.get(view, list)()
 
 
@@ -56,6 +60,8 @@ def _label(row: dict, view: str) -> str:
         return row.get("type") or "Unknown"
     if view == "department":
         return row.get("department") or "No Department"
+    if view.startswith("mttr_"):
+        return row.get("label") or "—"
     return row.get(view) or "Unassigned"
 
 
@@ -80,7 +86,9 @@ async def analysis(
     rows = _fetch(entity, view, days_int, team) or []
 
     # Cap the long-tail views. Ten bars is a chart; sixty is a wall.
-    capped = rows[:10] if view in ("room", "requester", "assignee", "creator") else rows
+    capped = rows[:10] if view in (
+        "room", "requester", "assignee", "creator", "mttr_assignee", "mttr_reporter"
+    ) else rows
 
     chart = [
         {"label": _label(r, view), "value": r.get("total", 0)}
@@ -104,6 +112,22 @@ async def analysis(
         print(f"ERROR fetching tasks by category: {e}")
         by_source = {"ticket_tasks": [], "request_tasks": []}
 
+    # Ticket operational tiles + technician scorecard (pending time excluded).
+    ops, scorecard, heatmap = None, None, None
+    if entity == "tickets":
+        try:
+            ops = team_stats.ops_overview(team)
+        except Exception as e:
+            print(f"ERROR fetching ops overview: {e}")
+        try:
+            scorecard = team_stats.technician_scorecard(team, days_int)
+        except Exception as e:
+            print(f"ERROR fetching technician scorecard: {e}")
+        try:
+            heatmap = team_stats.tickets_heatmap(team, days_int)
+        except Exception as e:
+            print(f"ERROR fetching tickets heatmap: {e}")
+
     return {
         "entity": entity,
         "view": view,
@@ -118,4 +142,7 @@ async def analysis(
         "chart": chart,
         "trend": trend,
         "tasks_by_source": by_source,
+        "ops": ops,
+        "scorecard": scorecard,
+        "heatmap": heatmap,
     }

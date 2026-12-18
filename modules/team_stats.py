@@ -55,7 +55,7 @@ def overview(team, days):
         # string.
         r = _one(c, f"""
             SELECT COUNT(*) total,
-                SUM(CASE WHEN status IN ('open','assigned','in_progress') THEN 1 ELSE 0 END) open,
+                SUM(CASE WHEN status IN ('open','assigned','in_progress','on_hold','pending') THEN 1 ELSE 0 END) open,
                 SUM(CASE WHEN status IN ('closed','resolved') THEN 1 ELSE 0 END) closed,
                 SUM(CASE WHEN assigned_to_id IS NULL AND status NOT IN ('closed','resolved') THEN 1 ELSE 0 END) unassigned,
                 ROUND(AVG(CASE WHEN ack_at IS NOT NULL
@@ -247,6 +247,139 @@ def a_by_assignee(team, days):
             WHERE 1=1{wc}{tc}
             GROUP BY t.assigned_to_id, u.display_name ORDER BY total DESC
         """, [*wp, *tp])
+
+
+# ── Performance metrics (pending time excluded) ─────────────────────────────
+#
+# "Resolution" is COALESCE(resolved_at, closed_at). Durations are in minutes and
+# subtract the ticket's accumulated pending time so time spent waiting on the
+# user never counts against SLA / MTTR / handling time.
+
+def _resolution_adj_min(alias="t"):
+    a = alias
+    return (
+        f"AVG(CASE WHEN COALESCE({a}.resolved_at,{a}.closed_at) IS NOT NULL THEN "
+        f"GREATEST(EXTRACT(EPOCH FROM (COALESCE({a}.resolved_at,{a}.closed_at)::timestamp "
+        f"- {a}.created_at::timestamp))/60.0 - COALESCE({a}.pending_seconds,0)/60.0, 0) END)"
+    )
+
+
+def _mttr(team, days, group_sql, label_col, join_sql, alias="t", cap_join_null=False):
+    tc, tp = _team_clause(team, alias)
+    wc, wp = _window(days)
+    wc = wc.replace("created_at", f"{alias}.created_at")
+    with get_db() as c:
+        return _rows(c, f"""
+            SELECT {label_col} label,
+                   ROUND({_resolution_adj_min(alias)}::numeric, 1) total,
+                   COUNT(*) tickets
+            FROM tickets {alias} {join_sql}
+            WHERE COALESCE({alias}.resolved_at,{alias}.closed_at) IS NOT NULL{wc}{tc}
+            GROUP BY {group_sql}
+            ORDER BY total DESC NULLS LAST
+        """, [*wp, *tp])
+
+
+def mttr_by_reporter(team, days):
+    return _mttr(team, days,
+                 group_sql="t.reporter_id, u.display_name",
+                 label_col="COALESCE(u.display_name,'Unknown')",
+                 join_sql="JOIN users u ON t.reporter_id = u.id")
+
+
+def mttr_by_assignee(team, days):
+    return _mttr(team, days,
+                 group_sql="t.assigned_to_id, u.display_name",
+                 label_col="COALESCE(u.display_name,'Unassigned')",
+                 join_sql="LEFT JOIN users u ON t.assigned_to_id = u.id")
+
+
+def mttr_by_department(team, days):
+    return _mttr(team, days,
+                 group_sql="t.department",
+                 label_col="COALESCE(t.department,'No Department')",
+                 join_sql="")
+
+
+def technician_scorecard(team, days):
+    """Per-technician: first response time, tickets assigned, tickets resolved,
+    average handling time (first touch -> resolution, minus pending). Minutes."""
+    tc, tp = _team_clause(team, "t")
+    wc, wp = _window(days)
+    wc = wc.replace("created_at", "t.created_at")
+    with get_db() as c:
+        rows = _rows(c, f"""
+            SELECT u.display_name name,
+                COUNT(*) assigned,
+                SUM(CASE WHEN t.status IN ('resolved','closed') THEN 1 ELSE 0 END) resolved,
+                AVG(CASE WHEN COALESCE(t.first_response_at,t.ack_at) IS NOT NULL
+                    THEN EXTRACT(EPOCH FROM (COALESCE(t.first_response_at,t.ack_at)::timestamp
+                         - t.created_at::timestamp))/60.0 END) frt_min,
+                AVG(CASE WHEN COALESCE(t.resolved_at,t.closed_at) IS NOT NULL
+                    THEN GREATEST(EXTRACT(EPOCH FROM (COALESCE(t.resolved_at,t.closed_at)::timestamp
+                         - COALESCE(t.first_response_at,t.ack_at,t.created_at)::timestamp))/60.0
+                         - COALESCE(t.pending_seconds,0)/60.0, 0) END) aht_min
+            FROM tickets t JOIN users u ON t.assigned_to_id = u.id
+            WHERE 1=1{wc}{tc}
+            GROUP BY t.assigned_to_id, u.display_name
+            ORDER BY resolved DESC, assigned DESC
+        """, [*wp, *tp])
+    return [{
+        "name": r["name"],
+        "assigned": r["assigned"],
+        "resolved": r["resolved"],
+        "frt_min": round(float(r["frt_min"] or 0), 1),
+        "aht_min": round(float(r["aht_min"] or 0), 1),
+    } for r in rows]
+
+
+def tickets_heatmap(team, days):
+    """Ticket volume by day-of-week (0=Sun..6=Sat) and hour-of-day, from
+    created_at — for the Analysis heatmap."""
+    tc, tp = _team_clause(team)
+    wc, wp = _window(days)
+    with get_db() as c:
+        # "hour" is quoted — a bare `hour` alias is a syntax error in Postgres.
+        return _rows(c, f"""
+            SELECT EXTRACT(DOW  FROM created_at::timestamp)::int dow,
+                   EXTRACT(HOUR FROM created_at::timestamp)::int "hour",
+                   COUNT(*) n
+            FROM tickets WHERE 1=1{wc}{tc}
+            GROUP BY 1, 2
+        """, [*wp, *tp])
+
+
+def ops_overview(team):
+    """Current-state operational tiles: open backlog, overdue (past SLA
+    resolution target with pending time excluded), and pending-on-user."""
+    tc, tp = _team_clause(team)
+    with get_db() as c:
+        row = _one(c, f"""
+            SELECT
+              SUM(CASE WHEN status NOT IN ('closed','resolved') THEN 1 ELSE 0 END) backlog,
+              SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) pending_user
+            FROM tickets WHERE 1=1{tc}
+        """, tp)
+
+        overdue = 0
+        for sla in SlaDB.all():
+            r = _one(c, f"""
+                SELECT COUNT(*) n FROM tickets
+                WHERE status NOT IN ('closed','resolved') AND priority = %s
+                AND (EXTRACT(EPOCH FROM (NOW() - created_at::timestamp))
+                     - (COALESCE(pending_seconds,0)
+                        + CASE WHEN status='pending' AND pending_since IS NOT NULL
+                               THEN EXTRACT(EPOCH FROM (NOW() - pending_since::timestamp)) ELSE 0 END)
+                    ) > %s{tc}
+            """, [sla["priority"], sla["resolution_minutes"] * 60, *tp])
+            overdue += (r or {}).get("n", 0) or 0
+
+    r = row or {}
+    return {
+        "open_backlog": r.get("backlog") or 0,
+        "overdue": overdue,
+        "pending_on_user": r.get("pending_user") or 0,
+    }
 
 
 def a_by_department(team, days):

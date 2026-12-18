@@ -7,7 +7,7 @@ import { useLang } from '../i18n/LangContext'
 import { fmtDate, fmtDateTime, fmtRelative } from '../utils/datetime'
 import './Tickets.css'
 
-const STATUSES = ['open', 'in_progress', 'on_hold', 'resolved', 'closed']
+const STATUSES = ['open', 'in_progress', 'on_hold', 'pending', 'resolved', 'closed']
 const PRIORITIES = ['low', 'medium', 'high']
 
 /**
@@ -65,7 +65,7 @@ function useActivityText(t) {
       if (known !== `ticket.activity.actions.${text}`) return known
       const m = /^changed status to (\w+)$/.exec(text)
       if (m) return t('ticket.activity.changedStatus', { status: t(`ticket.statusValue.${m[1]}`) })
-      return text.replace(/\b(open|in_progress|on_hold|resolved|closed)\b/g, (s) => t(`ticket.statusValue.${s}`))
+      return text.replace(/\b(open|in_progress|on_hold|pending|resolved|closed)\b/g, (s) => t(`ticket.statusValue.${s}`))
     },
     [t]
   )

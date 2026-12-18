@@ -15,3 +15,10 @@ __pycache__/
 *.zip
 probe.py
 reset_pw.py
+
+# secrets / deployment-specific — never commit
+config.yaml
+license_private.pem
+license.key
+*.pem
+.~lock.*#

@@ -19,7 +19,7 @@ export const EXTRA_EN = {
 
   login: {
     heading: 'Sign in',
-    tagline: 'Report a problem, follow it to done, and keep the yard running.',
+    tagline: 'Report a problem, follow it to done, and keep the organization running.',
     needUsername: 'Enter your username.',
     needPassword: 'Enter your password.',
   },
@@ -197,7 +197,7 @@ export const EXTRA_HE = {
 
   login: {
     heading: 'כניסה',
-    tagline: 'מדווחים על תקלה, עוקבים עד לפתרון, והחצר ממשיכה לעבוד.',
+    tagline: 'מדווחים על תקלה, עוקבים עד לפתרון, והארגון ממשיך לעבוד.',
     needUsername: 'יש להזין שם משתמש.',
     needPassword: 'יש להזין סיסמה.',
   },

@@ -127,3 +127,24 @@ Run migrations in order: 004, 006, 007; then `python3 migrate_config_to_db.py`.
 - `migrate_config_to_db.py` now also imports `team_categories` from config.yaml.
 
 Migrations in order: 004, 006, 007, 008; then `python3 migrate_config_to_db.py`.
+
+---
+
+## Update — Analysis metrics + pending status (SLA-paused)
+
+- **New `pending` ticket status** ("waiting on user"). Time spent in pending is
+  accumulated (`tickets.pending_seconds` / `pending_since`, migration 010) and
+  **excluded from SLA / MTTR / handling time**. Hooked in
+  `TicketDB.update_with_timestamps` and the reporter-close path.
+- **MTTR** breakdowns (pending excluded): by assignee, by reporter ("per user"),
+  by department — added as Analysis views.
+- **Technician scorecard** table: First Response Time, Tickets Assigned,
+  Tickets Resolved, Average Handling Time — per technician.
+- **Ops tiles**: Open Backlog, Overdue (past SLA resolution target, pending
+  excluded), Pending on User.
+- team_stats: `mttr_by_assignee/reporter/department`, `technician_scorecard`,
+  `ops_overview`; api_analysis exposes the views + `ops` + `scorecard`.
+  Frontend: tiles + scorecard table + MTTR views + `pending` status in the
+  ticket editor. EN/HE strings added. Validated against Postgres.
+
+Run `migrations/010_pending_clock.sql` on the app's database.

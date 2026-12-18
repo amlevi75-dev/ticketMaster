@@ -291,7 +291,30 @@ class ADAuth:
                 "SELECT id, role FROM users WHERE lower(username) = %s",
                 (uname,)
             ).fetchone()
-            
+
+            # License gate: an AD group may grant a staff/admin role, but each
+            # such active user consumes a licensed seat. If the pool is full
+            # and this user isn't already in it, log them in as a plain 'user'
+            # rather than breaking their login or silently exceeding the
+            # license. (They're promoted automatically once a seat frees up.)
+            from modules import license as licensing
+            priv = licensing.PRIVILEGED_ROLES
+            already_priv = bool(existing and existing.get("role") in priv)
+            if user_info.get('role') in priv and not already_priv:
+                lic = licensing.current(refresh=True)
+                used_row = conn.execute(
+                    "SELECT COUNT(*) n FROM users WHERE role IN ('it_staff','system_admin') "
+                    "AND is_active = 1 AND lower(username) <> %s",
+                    (uname,)
+                ).fetchone()
+                used = (used_row or {}).get("n", 0) or 0
+                if used >= lic.max_staff_seats:
+                    log_event(log, logging.WARNING,
+                        "License seat limit reached — signing AD user in as regular user",
+                        user=uname, action="license_cap",
+                        used=used, limit=lic.max_staff_seats)
+                    user_info['role'] = 'user'
+
             if existing:
                 # Update existing user. Role and team are re-derived from AD
                 # groups on every login — same as before for role, and now

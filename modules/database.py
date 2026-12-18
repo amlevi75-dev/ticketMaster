@@ -106,6 +106,15 @@ class UserDB:
         with get_db() as c:
             c.execute("UPDATE users SET role=%s WHERE id=%s",(role,uid)); c.commit()
     @staticmethod
+    def count_active_privileged():
+        """Active it_staff + system_admin users — the licensed seat pool."""
+        with get_db() as c:
+            r = c.execute(
+                "SELECT COUNT(*) n FROM users "
+                "WHERE role IN ('it_staff','system_admin') AND is_active = 1"
+            ).fetchone()
+        return (r or {}).get("n", 0) or 0
+    @staticmethod
     def set_password(uid, pw_hash):
         with get_db() as c:
             c.execute("INSERT INTO user_passwords(user_id,pw_hash) VALUES(%s,%s) ON CONFLICT(user_id) DO UPDATE SET pw_hash=excluded.pw_hash",(uid,pw_hash)); c.commit()
@@ -483,7 +492,25 @@ class TicketDB:
             if status is not None:
                 updates.append("status=%s")
                 params.append(status)
-            
+
+                # Pending-clock accumulator: SLA/MTTR/handling time pause while a
+                # ticket waits on the user. On the way INTO pending, stamp the
+                # span start; on the way OUT, add the finished span to
+                # pending_seconds and clear the stamp. Read the current status
+                # first (same connection) to know which transition this is.
+                cur = c.execute(
+                    "SELECT status, pending_since FROM tickets WHERE id=%s", (ticket_id,)
+                ).fetchone()
+                old_status = (cur or {}).get("status")
+                if status == 'pending' and old_status != 'pending':
+                    updates.append("pending_since=NOW()")
+                elif old_status == 'pending' and status != 'pending':
+                    updates.append(
+                        "pending_seconds = COALESCE(pending_seconds,0) + "
+                        "COALESCE(EXTRACT(EPOCH FROM (NOW() - pending_since))::bigint, 0)"
+                    )
+                    updates.append("pending_since=NULL")
+
             if priority is not None:
                 updates.append("priority=%s")
                 params.append(priority)
@@ -632,11 +659,15 @@ class TaskDB:
         from modules.pg_db import returning_id
         with get_db() as conn:
             num = TaskDB._next_num(conn)
+            # created_at / updated_at are set explicitly with NOW(): the
+            # tasks table lost its column default in the SQLite->Postgres
+            # migration, so without this they stay NULL (same reason the
+            # ticket insert sets them explicitly).
             cur = conn.execute("""INSERT INTO tasks(
                 task_number, title, description, status, priority,
-                created_by, assigned_to, due_date, 
-                related_ticket_id, related_request_id)
-                VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                created_by, assigned_to, due_date,
+                related_ticket_id, related_request_id, created_at, updated_at)
+                VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW(),NOW())
                 RETURNING id""",
                 (num, title, description, 'pending', priority,
                  created_by, assigned_to, due_date,
@@ -1481,21 +1512,23 @@ class TeamDB:
     @staticmethod
     def all():
         with get_db() as c:
-            return _rows(c, "SELECT id, name, name_he FROM teams ORDER BY name")
+            return _rows(c, "SELECT id, name, name_he, notify_email FROM teams ORDER BY name")
 
     @staticmethod
     def get(team_id):
         with get_db() as c:
-            return _one(c, "SELECT id, name, name_he FROM teams WHERE id=%s", (team_id,))
+            return _one(c, "SELECT id, name, name_he, notify_email FROM teams WHERE id=%s", (team_id,))
 
     @staticmethod
-    def upsert(team_id, name, name_he=None):
+    def upsert(team_id, name, name_he=None, notify_email=None):
+        # notify_email: the team's shared queue mailbox for new-ticket alerts
+        # (empty/None = none set). It is always written, so Admin can clear it.
         with get_db() as c:
             c.execute(
-                "INSERT INTO teams(id, name, name_he) VALUES(%s, %s, %s) "
+                "INSERT INTO teams(id, name, name_he, notify_email) VALUES(%s, %s, %s, %s) "
                 "ON CONFLICT (id) DO UPDATE SET name = excluded.name, "
-                "name_he = excluded.name_he",
-                (team_id, name, name_he)
+                "name_he = excluded.name_he, notify_email = excluded.notify_email",
+                (team_id, name, name_he, (notify_email or None))
             )
             c.commit()
 

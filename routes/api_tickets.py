@@ -42,7 +42,7 @@ router = APIRouter(prefix="/api/v1", tags=["api-tickets"])
 log = logging.getLogger(__name__)
 
 PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
-NOT_CLOSED = ("open", "in_progress", "on_hold")
+NOT_CLOSED = ("open", "in_progress", "on_hold", "pending")
 
 UPLOAD_DIR = "uploads"
 MAX_UPLOAD_MB = 10
@@ -387,14 +387,39 @@ def _team_staff_emails(team: str, exclude_ids=()) -> list:
     return list(dict.fromkeys(out))
 
 
+def _team_on_create_enabled() -> bool:
+    """Global toggle (config.notify_team_on_create, default True)."""
+    return bool((getattr(config, "_config", {}) or {}).get("notify_team_on_create", True))
+
+
+def _team_recipients_on_create(team: str, exclude_ids=()) -> list:
+    """Who to alert on the team side for a new ticket:
+      - toggle off          -> nobody (reporter/assignee still get their mail);
+      - a team notify_email  -> that single shared queue mailbox;
+      - otherwise            -> every staff member on the team (legacy behaviour).
+    """
+    if not _team_on_create_enabled():
+        return []
+    try:
+        from modules.database import TeamDB
+        tm = TeamDB.get(team) or {}
+        box = (tm.get("notify_email") or "").strip()
+        if box:
+            return [box]
+    except Exception:
+        pass
+    return _team_staff_emails(team, exclude_ids=exclude_ids)
+
+
 def _notify_ticket_created(ticket: dict, team: str) -> None:
-    """New ticket: tell the reporter, the assignee (if any), and the team's
-    staff. Runs after the response; errors are logged, never raised."""
+    """New ticket: tell the reporter, the assignee (if any), and the team
+    (a shared mailbox if set, else the team's staff, or nobody if disabled).
+    Runs after the response; errors are logged, never raised."""
     try:
         from modules.email_helper import send_ticket_created_notification
 
         _ensure_ticket_emails(ticket)
-        staff_emails = _team_staff_emails(
+        staff_emails = _team_recipients_on_create(
             team, exclude_ids=[ticket["reporter_id"]] if ticket.get("reporter_id") else []
         )
         send_ticket_created_notification(ticket, extra_recipients=staff_emails or None)
@@ -460,7 +485,10 @@ def _reporter_close(ticket_id: int) -> None:
 
     with get_db() as c:
         c.execute(
-            "UPDATE tickets SET status='closed', closed_at=NOW(), updated_at=NOW() "
+            "UPDATE tickets SET status='closed', closed_at=NOW(), updated_at=NOW(), "
+            "pending_seconds = COALESCE(pending_seconds,0) + CASE WHEN status='pending' "
+            "AND pending_since IS NOT NULL THEN COALESCE(EXTRACT(EPOCH FROM (NOW()-pending_since))::bigint,0) "
+            "ELSE 0 END, pending_since = NULL "
             "WHERE id=%s AND status<>'closed'",
             (ticket_id,),
         )
@@ -749,7 +777,18 @@ async def ticket_options(user: dict = Depends(require_auth)):
         "assignable": staff,
         "users": UserDB.get_all_active_users(),
         "max_upload_mb": MAX_UPLOAD_MB,
+        # True when the license has expired — the form disables submission and
+        # shows a message. Creation is also blocked server-side in create_ticket.
+        "license_expired": _license_expired(),
     }
+
+
+def _license_expired() -> bool:
+    try:
+        from modules import license as licensing
+        return bool(licensing.current(refresh=True).expired)
+    except Exception:
+        return False
 
 
 @router.get("/tickets/{ticket_id}/mentionable")
@@ -834,6 +873,17 @@ async def create_ticket(
     background: BackgroundTasks,
     user: dict = Depends(require_auth),
 ):
+    # License: an expired license freezes new ticket creation. Existing
+    # tickets keep working; a missing/free-tier license (never licensed) does
+    # NOT block — only an actually expired one.
+    from modules import license as licensing
+    if licensing.current(refresh=True).expired:
+        raise HTTPException(
+            status_code=403,
+            detail=("The license has expired, so new tickets can't be opened. "
+                    "Please contact your administrator to renew it."),
+        )
+
     reporter_id = user["id"]
     if payload.on_behalf_user_id and can_manage(user):
         reporter_id = payload.on_behalf_user_id

@@ -66,6 +66,16 @@ function downloadCsv(filename, rows) {
   URL.revokeObjectURL(url)
 }
 
+function fmtMins(m) {
+  const n = Number(m) || 0
+  if (n <= 0) return '—'
+  if (n < 60) return `${Math.round(n)}m`
+  const h = Math.floor(n / 60)
+  const r = Math.round(n % 60)
+  if (h >= 48) return `${(h / 24).toFixed(1)}d`
+  return r ? `${h}h ${r}m` : `${h}h`
+}
+
 export default function Analysis() {
   const { t, lang } = useLang()
   const [params, setParams] = useSearchParams()
@@ -100,6 +110,9 @@ export default function Analysis() {
   const bySource = data?.tasks_by_source ?? { ticket_tasks: [] }
   const total = data?.rows?.length ?? 0
   const views = data?.available_views ?? VIEWS[entity] ?? ['status']
+  const ops = data?.ops ?? null
+  const scorecard = data?.scorecard ?? null
+  const isMttr = view.startsWith('mttr_')
 
   const items = chart
     .map((r, i) => ({ label: r.label, value: r.value, color: colorFor(view, r.label, i, t, entity) }))
@@ -174,12 +187,37 @@ export default function Analysis() {
 
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
+      {entity === 'tickets' && ops && (
+        <div className="grid grid-3">
+          <section className="card stat-tile">
+            <div className="card-body">
+              <div className="stat-value">{ops.open_backlog}</div>
+              <div className="stat-label">{t('analysis.ops.backlog')}</div>
+            </div>
+          </section>
+          <section className="card stat-tile">
+            <div className="card-body">
+              <div className="stat-value" style={{ color: ops.overdue > 0 ? '#dc3545' : undefined }}>{ops.overdue}</div>
+              <div className="stat-label">{t('analysis.ops.overdue')}</div>
+            </div>
+          </section>
+          <section className="card stat-tile">
+            <div className="card-body">
+              <div className="stat-value">{ops.pending_on_user}</div>
+              <div className="stat-label">{t('analysis.ops.pendingUser')}</div>
+            </div>
+          </section>
+        </div>
+      )}
+
       <div className={`grid grid-2 ${loading && data ? 'is-refreshing' : ''}`}>
         <section className="card">
-          <div className="card-header">{t(`analysis.view.${view}`)}</div>
+          <div className="card-header">{isMttr ? t('analysis.heatmap.title') : t(`analysis.view.${view}`)}</div>
           <div className="card-body">
             {loading && !data ? (
               <div className="skeleton" style={{ height: 220 }} />
+            ) : isMttr ? (
+              <Heatmap data={data?.heatmap ?? []} lang={lang} t={t} />
             ) : items.length === 0 ? (
               <EmptyState icon="chart" title={t('analysis.nothingPeriod')} />
             ) : (
@@ -233,16 +271,48 @@ export default function Analysis() {
         </section>
       )}
 
+      {entity === 'tickets' && scorecard && scorecard.length > 0 && (
+        <section className="card">
+          <div className="card-header">{t('analysis.scorecard.title')}</div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>{t('analysis.scorecard.tech')}</th>
+                  <th className="num">{t('analysis.scorecard.assigned')}</th>
+                  <th className="num">{t('analysis.scorecard.resolved')}</th>
+                  <th className="num">{t('analysis.scorecard.frt')}</th>
+                  <th className="num">{t('analysis.scorecard.aht')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {scorecard.map((r) => (
+                  <tr key={r.name}>
+                    <td>{r.name}</td>
+                    <td className="num">{r.assigned}</td>
+                    <td className="num">{r.resolved}</td>
+                    <td className="num">{fmtMins(r.frt_min)}</td>
+                    <td className="num">{fmtMins(r.aht_min)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       {chart.length > 0 && (
         <section className="card">
-          <div className="card-header">{t('analysis.theNumbers')}</div>
+          <div className="card-header">
+            {isMttr ? t(`analysis.view.${view}`) : t('analysis.theNumbers')}
+          </div>
           <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
                   <th>{t(`analysis.view.${view}`)}</th>
-                  <th className="num">{t('analysis.total')}</th>
-                  <th className="num">{t('analysis.share')}</th>
+                  <th className="num">{isMttr ? t('analysis.scorecard.mttr') : t('analysis.total')}</th>
+                  {!isMttr && <th className="num">{t('analysis.share')}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -252,10 +322,12 @@ export default function Analysis() {
                       <span className="legend-dot" style={{ background: r.color }} aria-hidden="true" />
                       {r.label}
                     </td>
-                    <td className="num">{r.value}</td>
-                    <td className="num text-muted">
-                      {Math.round((r.value / Math.max(1, items.reduce((s, x) => s + x.value, 0))) * 100)}%
-                    </td>
+                    <td className="num">{isMttr ? fmtMins(r.value) : r.value}</td>
+                    {!isMttr && (
+                      <td className="num text-muted">
+                        {Math.round((r.value / Math.max(1, items.reduce((s, x) => s + x.value, 0))) * 100)}%
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -263,6 +335,63 @@ export default function Analysis() {
           </div>
         </section>
       )}
+    </div>
+  )
+}
+
+/* ── Tickets by day-of-week × hour-of-day heatmap ─────────────────────── */
+
+const DOW_LABELS = {
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  he: ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'],
+}
+
+function Heatmap({ data, lang, t }) {
+  const days = DOW_LABELS[lang] || DOW_LABELS.en
+  const grid = {}
+  let max = 0
+  for (const r of data || []) {
+    const n = Number(r.n) || 0
+    grid[`${Number(r.dow)}_${Number(r.hour)}`] = n
+    if (n > max) max = n
+  }
+  if (!data || data.length === 0 || max === 0) {
+    return <p className="text-muted">{t('analysis.nothingPeriod')}</p>
+  }
+  const bg = (n) => (n ? `rgba(13,110,253,${(0.12 + 0.88 * (n / max)).toFixed(2)})` : 'transparent')
+  const hours = Array.from({ length: 24 }, (_, i) => i)
+  return (
+    <div style={{ overflowX: 'auto' }}>
+      <table style={{ borderCollapse: 'collapse', fontSize: 11 }}>
+        <thead>
+          <tr>
+            <th />
+            {hours.map((h) => (
+              <th key={h} style={{ padding: 0, width: 16, color: 'var(--muted,#5b6472)', fontWeight: 400, textAlign: 'center' }}>
+                {h % 3 === 0 ? h : ''}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {days.map((label, d) => (
+            <tr key={d}>
+              <td style={{ padding: '0 6px', color: 'var(--muted,#5b6472)', whiteSpace: 'nowrap' }}>{label}</td>
+              {hours.map((h) => {
+                const n = grid[`${d}_${h}`] || 0
+                return (
+                  <td
+                    key={h}
+                    title={`${label} ${String(h).padStart(2, '0')}:00 · ${n}`}
+                    style={{ width: 16, height: 16, background: bg(n), border: '1px solid var(--line,#eceff2)' }}
+                  />
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="hint" style={{ marginTop: 8 }}>{t('analysis.heatmap.hint')}</p>
     </div>
   )
 }

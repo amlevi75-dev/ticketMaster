@@ -163,8 +163,41 @@ app.mount("/assets", StaticFiles(directory="dist/assets"), name="react-assets")
 @app.get("/{full_path:path}")
 async def serve_react(full_path: str):
     """Anything not claimed by an API route or a remaining Jinja route falls
-    through to React, which resolves the path client-side."""
-    return FileResponse("dist/index.html")
+    through to React, which resolves the path client-side.
+
+    Branding (product name + favicon) is injected from config.yaml into the
+    served index.html, so renaming the product or swapping the favicon is a
+    config change + restart, not a rebuild. The React app reads the product
+    name from window.__BRANDING__ (see src/branding.js)."""
+    import html as _html
+    import json as _json
+    import re as _re
+
+    try:
+        with open("dist/index.html", encoding="utf-8") as f:
+            doc = f.read()
+    except FileNotFoundError:
+        return FileResponse("dist/index.html")
+
+    brand = (getattr(config, "_config", {}) or {}).get("branding", {}) or {}
+    app_name = brand.get("app_name") or "TicketMaster"
+    favicon = brand.get("favicon") or "favicon.svg"
+
+    # Tab title from config
+    doc = _re.sub(r"<title>.*?</title>",
+                  f"<title>{_html.escape(app_name)}</title>",
+                  doc, count=1, flags=_re.S)
+    # Favicon filename from config (served from /static)
+    doc = _re.sub(r'(<link\b[^>]*rel="icon"[^>]*href=")[^"]*(")',
+                  rf"\g<1>/static/{favicon}\g<2>",
+                  doc, count=1)
+    # Expose branding to the SPA before its bundle runs
+    inject = ("<script>window.__BRANDING__="
+              + _json.dumps({"app_name": app_name, "favicon": favicon})
+              + ";</script>")
+    doc = doc.replace("</head>", inject + "\n</head>", 1)
+
+    return HTMLResponse(doc)
 
 
 if __name__ == "__main__":

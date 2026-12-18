@@ -160,6 +160,7 @@ class TeamSave(BaseModel):
     id: str
     name: str
     name_he: Optional[str] = None
+    notify_email: Optional[str] = None
 
 
 class TeamCategoriesSave(BaseModel):
@@ -190,7 +191,18 @@ async def admin_overview(user: dict = Depends(require_it)):
         "teams": all_teams(),
         "is_admin": user["role"] == "system_admin",
         "current_user_id": user["id"],
+        "license": _license_status(),
     }
+
+
+def _license_status() -> dict:
+    """License + seat usage for the Admin screen."""
+    from modules import license as licensing
+    lic = licensing.current(refresh=True)
+    info = lic.as_dict()
+    info["seats_used"] = UserDB.count_active_privileged()
+    info["seats_limit"] = lic.max_staff_seats
+    return info
 
 
 # ── Users ────────────────────────────────────────────────────────────────
@@ -216,6 +228,23 @@ async def set_role(
     target = UserDB.get_user(user_id)
     if not target:
         raise HTTPException(status_code=404, detail="User not found")
+
+    # License: promoting someone into the staff/admin pool consumes a seat.
+    # Block it when the licensed seats are full (unless they're already in the
+    # pool, which doesn't add a seat).
+    from modules import license as licensing
+    if payload.role in licensing.PRIVILEGED_ROLES and target.get("role") not in licensing.PRIVILEGED_ROLES:
+        lic = licensing.current(refresh=True)
+        used = UserDB.count_active_privileged()
+        if used >= lic.max_staff_seats:
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    f"License limit reached — {used} of {lic.max_staff_seats} "
+                    f"staff/admin seats are in use. Deactivate a staff member, "
+                    f"or upgrade the license, to add another."
+                ),
+            )
 
     UserDB.set_role(user_id, payload.role)
 
@@ -405,7 +434,11 @@ async def save_team(payload: TeamSave, user: dict = Depends(require_admin)):
     if not name:
         raise HTTPException(status_code=400, detail="Team name is required")
 
-    TeamDB.upsert(team_id, name, name_he)
+    notify_email = (payload.notify_email or "").strip() or None
+    if notify_email and "@" not in notify_email:
+        raise HTTPException(status_code=400, detail="Notify email must be a valid address")
+
+    TeamDB.upsert(team_id, name, name_he, notify_email)
     return {"teams": all_teams()}
 
 

@@ -235,6 +235,7 @@ export default function NewTicket() {
   const isNewAccount = form.account === '__new__'
 
   const teams = options.teams ?? []
+  const licenseExpired = !!options.license_expired
   const currentTeam = teams.find((tm) => tm.id === form.team) ?? teams[0]
   const showTeamProblem = currentTeam?.problem_types?.length > 0 && !isNetwork
   const hasDepartments = (options.departments?.length ?? 0) > 0
@@ -332,6 +333,10 @@ export default function NewTicket() {
         </div>
 
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
+
+        {licenseExpired && (
+          <div className="alert alert-danger" role="alert">{t('ticket.new.licenseExpired')}</div>
+        )}
 
         <form onSubmit={handleSubmit} noValidate className="stack">
           {/* 1 — What is it about */}
@@ -614,7 +619,7 @@ export default function NewTicket() {
           </section>
 
           <div className="form-actions">
-            <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>
+            <button type="submit" className="btn btn-primary btn-lg" disabled={busy || licenseExpired}>
               {busy && <span className="spinner" aria-hidden="true" />}
               {busy ? t('ticket.new.submitting') : t('ticket.new.submit')}
             </button>
