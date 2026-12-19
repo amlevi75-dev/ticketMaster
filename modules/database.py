@@ -123,6 +123,12 @@ class UserDB:
         with get_db() as c:
             r = c.execute("SELECT pw_hash FROM user_passwords WHERE user_id=%s",(uid,)).fetchone()
             return r["pw_hash"] if r else None
+    @staticmethod
+    def ids_with_local_password():
+        """User ids that have a local fallback password set — i.e. break-glass
+        / local accounts that may legitimately not exist in AD."""
+        with get_db() as c:
+            return {row["user_id"] for row in _rows(c, "SELECT user_id FROM user_passwords")}
 
 
     @staticmethod

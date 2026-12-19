@@ -245,6 +245,88 @@ class ADAuth:
                 user=username, action="ad_lookup", result="error", error=str(e))
             return None
 
+    def present_usernames(self, usernames):
+        """
+        Given a list of app usernames, return which ones currently exist in AD.
+
+        Binds ONCE with the service account (bind_dn/bind_password) and searches
+        in chunks using an OR filter, so it costs a handful of queries rather
+        than one bind per user. Returns a dict:
+
+            {"configured": bool,   # is a service account configured at all?
+             "ok": bool,           # did the directory query actually run?
+             "present": set(...),  # lowercased usernames found in AD
+             "error": str | None}
+
+        `ok` is the important one for callers: when it is False the result says
+        nothing about whether a user exists (AD was unreachable / not set up),
+        so callers must NOT treat absence as "missing from AD" in that case.
+        """
+        result = {"configured": False, "ok": False, "present": set(), "error": None}
+
+        ad_config = config.ad_config or {}
+        bind_dn = ad_config.get("bind_dn")
+        bind_password = ad_config.get("bind_password")
+        search_base = ad_config.get("user_search_base")
+        if not bind_dn or not bind_password or not search_base:
+            result["error"] = "No AD service account / search base configured"
+            return result
+        result["configured"] = True
+
+        wanted = [u for u in (usernames or []) if u]
+        if not wanted:
+            result["ok"] = True
+            return result
+
+        try:
+            from ldap3.utils.conv import escape_filter_chars
+        except Exception:
+            def escape_filter_chars(s):  # minimal fallback
+                return (s or "").replace("\\", "\\5c").replace("*", "\\2a") \
+                                .replace("(", "\\28").replace(")", "\\29").replace("\0", "\\00")
+
+        username_attr = ad_config.get("username_attribute", "sAMAccountName")
+        try:
+            server = Server(
+                ad_config.get("server"),
+                port=ad_config.get("port", 389),
+                use_ssl=ad_config.get("use_ssl", False),
+                get_info=ALL,
+            )
+            conn = Connection(
+                server, user=bind_dn, password=bind_password,
+                authentication="SIMPLE",
+            )
+            if not conn.bind():
+                result["error"] = "AD bind failed (check service account credentials)"
+                return result
+
+            found = set()
+            # Chunk the OR filter so it stays well under AD's filter-size limits.
+            for i in range(0, len(wanted), 100):
+                chunk = wanted[i:i + 100]
+                clauses = "".join(f"({username_attr}={escape_filter_chars(u)})" for u in chunk)
+                conn.search(
+                    search_base,
+                    f"(|{clauses})",
+                    search_scope=SUBTREE,
+                    attributes=[username_attr],
+                )
+                for entry in conn.entries:
+                    val = getattr(entry, username_attr, None)
+                    if val:
+                        found.add(str(val).strip().lower())
+            conn.unbind()
+
+            result["present"] = found
+            result["ok"] = True
+            return result
+        except Exception as e:
+            log_event(log, logging.WARNING, "AD directory sync lookup failed",
+                action="ad_sync", result="error", error=str(e))
+            result["error"] = str(e)
+            return result
+
     def _get_team_from_groups(self, groups):
         """
         Map AD groups to a team id — same shape as role_mapping, read from a

@@ -108,6 +108,7 @@ export const api = {
 
   // Admin
   admin: () => request('/admin'),
+  adSync: () => request('/admin/ad-sync'),
   setUserRole: (userId, role) =>
     request(`/admin/users/${userId}/role`, { method: 'PATCH', body: { role } }),
   setUserTeam: (userId, team) =>

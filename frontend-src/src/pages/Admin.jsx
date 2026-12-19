@@ -36,6 +36,8 @@ export default function Admin() {
 
       <LicenseBanner license={data.license} t={t} />
 
+      <AdSyncPanel canEdit={data.is_admin} t={t} />
+
       <UsersPanel
         users={data.users}
         roles={data.roles}
@@ -105,6 +107,101 @@ export default function Admin() {
         }
       />
     </div>
+  )
+}
+
+/* ── AD sync ─────────────────────────────────────────────────────────── */
+
+function AdSyncPanel({ canEdit, t }) {
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState(null)
+  const [err, setErr] = useState('')
+  const toast = useToast()
+
+  async function run() {
+    setBusy(true)
+    setErr('')
+    setResult(null)
+    try {
+      const res = await api.adSync()
+      setResult(res)
+      if (res.ok) {
+        toast(t('admin.adSync.done', { checked: res.checked, missing: res.missing_count }))
+      }
+    } catch (e) {
+      setErr(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="card">
+      <div className="card-header people-head">
+        <span className="card-title">{t('admin.adSync.title')}</span>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={run}
+          disabled={busy || !canEdit}
+        >
+          <Icon name="search" /> {busy ? t('admin.adSync.running') : t('admin.adSync.button')}
+        </button>
+      </div>
+
+      <p className="page-sub" style={{ margin: '0 0 12px' }}>{t('admin.adSync.lead')}</p>
+
+      {err && <div className="alert alert-danger" role="alert">{err}</div>}
+
+      {result && !result.ok && (
+        <div className="alert alert-muted" role="alert">
+          {result.error || t('admin.adSync.unavailable')}
+        </div>
+      )}
+
+      {result && result.ok && result.missing_count === 0 && (
+        <div className="alert alert-muted">
+          {t('admin.adSync.allPresent', { checked: result.checked })}
+        </div>
+      )}
+
+      {result && result.ok && result.missing_count > 0 && (
+        <>
+          <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+            {t('admin.adSync.summary', { checked: result.checked, missing: result.missing_count })}
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>{t('admin.adSync.colName')}</th>
+                  <th>{t('admin.adSync.colUsername')}</th>
+                  <th>{t('admin.adSync.colEmail')}</th>
+                  <th>{t('admin.adSync.colRole')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.missing.map((u) => (
+                  <tr key={u.id}>
+                    <td>
+                      {u.display_name || u.username}
+                      {u.local_account && (
+                        <span className="badge" style={{ marginInlineStart: 8 }}>
+                          {t('admin.adSync.localBadge')}
+                        </span>
+                      )}
+                    </td>
+                    <td>{u.username}</td>
+                    <td>{u.email}</td>
+                    <td>{t(`admin.roles.${u.role}`)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
   )
 }
 

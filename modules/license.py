@@ -35,7 +35,7 @@ log = logging.getLogger(__name__)
 # ── Paste your public key here (output of license_keygen.py) ────────────────
 # Keep the matching PRIVATE key off every customer machine — vendor-only.
 LICENSE_PUBLIC_KEY_PEM = b"""-----BEGIN PUBLIC KEY-----
-REPLACE_WITH_YOUR_PUBLIC_KEY
+MCowBQYDK2VwAyEArYyLgwrXxVZ+judpn09L8JZeSn5EsZzp5g4rfW5bEgg=
 -----END PUBLIC KEY-----
 """
 
@@ -43,7 +43,7 @@ LICENSE_PATH = os.environ.get("LICENSE_PATH", "license.key")
 
 # What an unlicensed / tampered / expired install is allowed. Pick the number
 # that makes the free tier useful-but-limited for your sales model.
-FREE_TIER_SEATS = 2
+FREE_TIER_SEATS = 300
 
 PRIVILEGED_ROLES = ("it_staff", "system_admin")
 

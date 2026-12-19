@@ -205,6 +205,55 @@ def _license_status() -> dict:
     return info
 
 
+@router.get("/admin/ad-sync")
+def ad_sync_report(user: dict = Depends(require_admin)):
+    """
+    Report application users that no longer exist in Active Directory.
+
+    Checks every active app user against AD using the service account (one bind,
+    chunked queries — no per-user bind). Users with a local fallback password
+    are flagged `local_account`, because those can legitimately have no AD entry
+    (break-glass accounts), so the admin can tell a stale account apart from an
+    intentional local one. Read-only: it reports, it does not deactivate anyone.
+    """
+    from modules.ad_auth import ad_auth
+
+    users = UserDB.get_all_users(active_only=True)
+    report = ad_auth.present_usernames([u["username"] for u in users])
+
+    if not report["configured"]:
+        return {"ok": False, "configured": False,
+                "error": "Active Directory is not configured (no service account).",
+                "checked": 0, "missing": []}
+    if not report["ok"]:
+        # AD unreachable / bind failed — say so rather than flagging everyone.
+        return {"ok": False, "configured": True,
+                "error": report.get("error") or "Could not reach Active Directory.",
+                "checked": 0, "missing": []}
+
+    present = report["present"]
+    local_ids = UserDB.ids_with_local_password()
+    missing = [
+        {
+            "id": u["id"],
+            "username": u["username"],
+            "display_name": u.get("display_name"),
+            "email": u.get("email"),
+            "role": u.get("role"),
+            "local_account": u["id"] in local_ids,
+        }
+        for u in users
+        if (u["username"] or "").strip().lower() not in present
+    ]
+    return {
+        "ok": True,
+        "configured": True,
+        "checked": len(users),
+        "missing_count": len(missing),
+        "missing": missing,
+    }
+
+
 # ── Users ────────────────────────────────────────────────────────────────
 
 @router.patch("/admin/users/{user_id}/role")
