@@ -87,7 +87,7 @@ def _load_or_404(task_id: int, user: dict) -> dict:
 # ── List ─────────────────────────────────────────────────────────────────
 
 @router.get("/tasks")
-async def list_tasks(request: Request, user: dict = Depends(require_it)):
+def list_tasks(request: Request, user: dict = Depends(require_it)):
     """
     Task list.
 
@@ -141,7 +141,7 @@ async def list_tasks(request: Request, user: dict = Depends(require_it)):
 # ── Form options ─────────────────────────────────────────────────────────
 
 @router.get("/tasks/options")
-async def task_options(
+def task_options(
     ticket_id: Optional[int] = None,
     request_id: Optional[int] = None,
     user: dict = Depends(require_it),
@@ -165,7 +165,7 @@ async def task_options(
 # ── Detail ───────────────────────────────────────────────────────────────
 
 @router.get("/tasks/{task_id}")
-async def get_task(task_id: int, user: dict = Depends(require_it)):
+def get_task(task_id: int, user: dict = Depends(require_it)):
     """One task, with its comments."""
     task = _load_or_404(task_id, user)
 
@@ -180,7 +180,7 @@ async def get_task(task_id: int, user: dict = Depends(require_it)):
 # ── Create ───────────────────────────────────────────────────────────────
 
 @router.post("/tasks", status_code=201)
-async def create_task(
+def create_task(
     payload: TaskCreate,
     background_tasks: BackgroundTasks,
     user: dict = Depends(require_it),
@@ -244,7 +244,7 @@ async def create_task(
 # ── Status ───────────────────────────────────────────────────────────────
 
 @router.patch("/tasks/{task_id}/status")
-async def update_status(
+def update_status(
     task_id: int,
     payload: StatusUpdate,
     user: dict = Depends(require_it),
@@ -288,7 +288,7 @@ async def update_status(
 # ── Comments ─────────────────────────────────────────────────────────────
 
 @router.post("/tasks/{task_id}/comments", status_code=201)
-async def add_comment(
+def add_comment(
     task_id: int,
     payload: CommentCreate,
     background_tasks: BackgroundTasks,

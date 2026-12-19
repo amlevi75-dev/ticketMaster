@@ -35,9 +35,8 @@ log = logging.getLogger(__name__)
 # ── Paste your public key here (output of license_keygen.py) ────────────────
 # Keep the matching PRIVATE key off every customer machine — vendor-only.
 LICENSE_PUBLIC_KEY_PEM = b"""-----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEAv5/9kkssLMWFMhUZ7sBhHCznauICix5BBSl24Ti+cII=
+REPLACE_WITH_YOUR_PUBLIC_KEY
 -----END PUBLIC KEY-----
-
 """
 
 LICENSE_PATH = os.environ.get("LICENSE_PATH", "license.key")
@@ -146,12 +145,19 @@ def load_license(path: str = None) -> License:
         return _free_tier("invalid")
 
 
-# Cached per-process; call load_license() directly to force a fresh read.
+# Cached per-process and re-verified only when license.key changes on disk
+# (by mtime), so the Ed25519 verification isn't repeated on every request.
 _cache = None
+_cache_mtime = None
 
 
 def current(refresh: bool = False) -> License:
-    global _cache
-    if _cache is None or refresh:
+    global _cache, _cache_mtime
+    try:
+        mt = os.path.getmtime(LICENSE_PATH) if os.path.exists(LICENSE_PATH) else 0.0
+    except OSError:
+        mt = 0.0
+    if refresh or _cache is None or mt != _cache_mtime:
         _cache = load_license()
+        _cache_mtime = mt
     return _cache

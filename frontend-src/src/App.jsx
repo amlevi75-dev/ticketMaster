@@ -1,8 +1,7 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './api/auth'
 import Layout from './components/Layout'
-import Admin from './pages/Admin'
-import Analysis from './pages/Analysis'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
 import NewTask from './pages/NewTask'
@@ -11,6 +10,11 @@ import TaskView from './pages/TaskView'
 import TasksList from './pages/TasksList'
 import TicketView from './pages/TicketView'
 import TicketsList from './pages/TicketsList'
+
+// Lazy-loaded: these pull in the charting library / heavier admin UI, which
+// shouldn't ship in the initial bundle (login, tickets) seen by every user.
+const Analysis = lazy(() => import('./pages/Analysis'))
+const Admin = lazy(() => import('./pages/Admin'))
 
 function RequireAuth({ children }) {
   const { user, loading } = useAuth()
@@ -36,6 +40,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <Suspense fallback={null}>
         <Routes>
           <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
 
@@ -55,6 +60,7 @@ export default function App() {
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   )

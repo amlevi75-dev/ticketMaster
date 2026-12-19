@@ -638,7 +638,7 @@ def _visible_comments(ticket: dict, ticket_id: int, user: dict) -> list:
 # ── List ─────────────────────────────────────────────────────────────────
 
 @router.get("/tickets")
-async def list_tickets(request: Request, user: dict = Depends(require_auth)):
+def list_tickets(request: Request, user: dict = Depends(require_auth)):
     q = request.query_params
 
     status = q.get("status", "")
@@ -724,7 +724,7 @@ async def list_tickets(request: Request, user: dict = Depends(require_auth)):
 # ── Form options ─────────────────────────────────────────────────────────
 
 @router.get("/tickets/options")
-async def ticket_options(user: dict = Depends(require_auth)):
+def ticket_options(user: dict = Depends(require_auth)):
     """
     What the ticket forms need.
 
@@ -786,13 +786,13 @@ async def ticket_options(user: dict = Depends(require_auth)):
 def _license_expired() -> bool:
     try:
         from modules import license as licensing
-        return bool(licensing.current(refresh=True).expired)
+        return bool(licensing.current().expired)
     except Exception:
         return False
 
 
 @router.get("/tickets/{ticket_id}/mentionable")
-async def mentionable_users(
+def mentionable_users(
     ticket_id: int,
     q: str = "",
     user: dict = Depends(require_auth),
@@ -846,7 +846,7 @@ async def mentionable_users(
 # ── Detail ───────────────────────────────────────────────────────────────
 
 @router.get("/tickets/{ticket_id}")
-async def get_ticket(ticket_id: int, user: dict = Depends(require_auth)):
+def get_ticket(ticket_id: int, user: dict = Depends(require_auth)):
     ticket = _load_or_404(ticket_id, user)
 
     return {
@@ -868,7 +868,7 @@ async def get_ticket(ticket_id: int, user: dict = Depends(require_auth)):
 # ── Create ───────────────────────────────────────────────────────────────
 
 @router.post("/tickets", status_code=201)
-async def create_ticket(
+def create_ticket(
     payload: TicketCreate,
     background: BackgroundTasks,
     user: dict = Depends(require_auth),
@@ -877,7 +877,7 @@ async def create_ticket(
     # tickets keep working; a missing/free-tier license (never licensed) does
     # NOT block — only an actually expired one.
     from modules import license as licensing
-    if licensing.current(refresh=True).expired:
+    if licensing.current().expired:
         raise HTTPException(
             status_code=403,
             detail=("The license has expired, so new tickets can't be opened. "
@@ -1015,7 +1015,7 @@ async def create_ticket(
 # ── Update ───────────────────────────────────────────────────────────────
 
 @router.patch("/tickets/{ticket_id}")
-async def update_ticket(
+def update_ticket(
     ticket_id: int,
     payload: TicketUpdate,
     background: BackgroundTasks,
@@ -1220,7 +1220,7 @@ async def update_ticket(
 # ── Comments ─────────────────────────────────────────────────────────────
 
 @router.post("/tickets/{ticket_id}/comments", status_code=201)
-async def add_comment(
+def add_comment(
     ticket_id: int,
     payload: CommentCreate,
     background: BackgroundTasks,
@@ -1393,7 +1393,7 @@ def _own_comment_or_403(comment_id: int, ticket_id: int, user: dict) -> dict:
 
 
 @router.patch("/tickets/{ticket_id}/comments/{comment_id}")
-async def edit_comment(
+def edit_comment(
     ticket_id: int,
     comment_id: int,
     payload: CommentEdit,
@@ -1427,7 +1427,7 @@ async def edit_comment(
 
 
 @router.delete("/tickets/{ticket_id}/comments/{comment_id}")
-async def delete_comment(
+def delete_comment(
     ticket_id: int,
     comment_id: int,
     user: dict = Depends(require_auth),
@@ -1512,7 +1512,7 @@ async def upload_attachment(
 # ── Collaborators ────────────────────────────────────────────────────────
 
 @router.post("/tickets/{ticket_id}/collaborators", status_code=201)
-async def add_collaborator(
+def add_collaborator(
     ticket_id: int,
     user_id: int,
     user: dict = Depends(require_auth),
@@ -1542,7 +1542,7 @@ async def add_collaborator(
 
 
 @router.delete("/tickets/{ticket_id}/collaborators/{user_id}")
-async def remove_collaborator(
+def remove_collaborator(
     ticket_id: int,
     user_id: int,
     user: dict = Depends(require_auth),

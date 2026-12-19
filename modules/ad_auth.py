@@ -301,7 +301,7 @@ class ADAuth:
             priv = licensing.PRIVILEGED_ROLES
             already_priv = bool(existing and existing.get("role") in priv)
             if user_info.get('role') in priv and not already_priv:
-                lic = licensing.current(refresh=True)
+                lic = licensing.current()
                 used_row = conn.execute(
                     "SELECT COUNT(*) n FROM users WHERE role IN ('it_staff','system_admin') "
                     "AND is_active = 1 AND lower(username) <> %s",

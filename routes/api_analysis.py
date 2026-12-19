@@ -66,7 +66,7 @@ def _label(row: dict, view: str) -> str:
 
 
 @router.get("/analysis")
-async def analysis(
+def analysis(
     request: Request,
     entity: str = "tickets",
     view: str = "status",

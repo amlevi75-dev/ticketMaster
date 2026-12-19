@@ -170,7 +170,7 @@ class TeamCategoriesSave(BaseModel):
 # ── Read ─────────────────────────────────────────────────────────────────
 
 @router.get("/admin")
-async def admin_overview(user: dict = Depends(require_it)):
+def admin_overview(user: dict = Depends(require_it)):
     """
     Everything the admin screen shows.
 
@@ -198,7 +198,7 @@ async def admin_overview(user: dict = Depends(require_it)):
 def _license_status() -> dict:
     """License + seat usage for the Admin screen."""
     from modules import license as licensing
-    lic = licensing.current(refresh=True)
+    lic = licensing.current()
     info = lic.as_dict()
     info["seats_used"] = UserDB.count_active_privileged()
     info["seats_limit"] = lic.max_staff_seats
@@ -208,7 +208,7 @@ def _license_status() -> dict:
 # ── Users ────────────────────────────────────────────────────────────────
 
 @router.patch("/admin/users/{user_id}/role")
-async def set_role(
+def set_role(
     user_id: int,
     payload: RoleUpdate,
     user: dict = Depends(require_admin),
@@ -234,7 +234,7 @@ async def set_role(
     # pool, which doesn't add a seat).
     from modules import license as licensing
     if payload.role in licensing.PRIVILEGED_ROLES and target.get("role") not in licensing.PRIVILEGED_ROLES:
-        lic = licensing.current(refresh=True)
+        lic = licensing.current()
         used = UserDB.count_active_privileged()
         if used >= lic.max_staff_seats:
             raise HTTPException(
@@ -252,7 +252,7 @@ async def set_role(
 
 
 @router.patch("/admin/users/{user_id}/team")
-async def set_team(
+def set_team(
     user_id: int,
     payload: TeamUpdate,
     user: dict = Depends(require_admin),
@@ -275,7 +275,7 @@ async def set_team(
 
 
 @router.patch("/admin/users/{user_id}/password")
-async def reset_password(
+def reset_password(
     user_id: int,
     payload: PasswordReset,
     user: dict = Depends(require_admin),
@@ -310,7 +310,7 @@ async def reset_password(
 # ── SLA ──────────────────────────────────────────────────────────────────
 
 @router.put("/admin/sla")
-async def update_sla(
+def update_sla(
     payload: SlaUpdate,
     user: dict = Depends(require_admin),
 ):
@@ -347,7 +347,7 @@ async def update_sla(
 # ── Departments ────────────────────────────────────────────────────────────
 
 @router.post("/admin/departments")
-async def add_department(
+def add_department(
     payload: DepartmentCreate,
     user: dict = Depends(require_admin),
 ):
@@ -368,7 +368,7 @@ async def add_department(
 
 
 @router.delete("/admin/departments/{dept_id}")
-async def delete_department(
+def delete_department(
     dept_id: int,
     user: dict = Depends(require_admin),
 ):
@@ -389,7 +389,7 @@ import re as _re
 # ── Team → categories ──────────────────────────────────────────────────────
 
 @router.put("/admin/team-categories/{team_id}")
-async def save_team_categories(
+def save_team_categories(
     team_id: str,
     payload: TeamCategoriesSave,
     user: dict = Depends(require_admin),
@@ -416,7 +416,7 @@ async def save_team_categories(
 # ── Teams ────────────────────────────────────────────────────────────────
 
 @router.post("/admin/teams")
-async def save_team(payload: TeamSave, user: dict = Depends(require_admin)):
+def save_team(payload: TeamSave, user: dict = Depends(require_admin)):
     """Create or rename a team (upsert on id). id is the stable key stored on
     users and used to key category/problem-type maps, so it's slug-constrained
     and never changed by a rename — only name / name_he change."""
@@ -443,7 +443,7 @@ async def save_team(payload: TeamSave, user: dict = Depends(require_admin)):
 
 
 @router.delete("/admin/teams/{team_id}")
-async def delete_team(team_id: str, user: dict = Depends(require_admin)):
+def delete_team(team_id: str, user: dict = Depends(require_admin)):
     """Remove a team. Refused for the default team, or while users are still
     assigned to it — move those users first so none are left with a dangling
     team."""
@@ -465,7 +465,7 @@ async def delete_team(team_id: str, user: dict = Depends(require_admin)):
 # ── Rooms ────────────────────────────────────────────────────────────────
 
 @router.post("/admin/rooms")
-async def add_room(payload: RoomCreate, user: dict = Depends(require_admin)):
+def add_room(payload: RoomCreate, user: dict = Depends(require_admin)):
     """Add a room. Stored in the rooms table and picked up by the ticket form
     live — no restart."""
     name = (payload.name or "").strip()
@@ -477,7 +477,7 @@ async def add_room(payload: RoomCreate, user: dict = Depends(require_admin)):
 
 
 @router.delete("/admin/rooms/{room_id}")
-async def delete_room(room_id: int, user: dict = Depends(require_admin)):
+def delete_room(room_id: int, user: dict = Depends(require_admin)):
     """Remove a room. Existing tickets have their room reference cleared
     (RoomDB.delete nulls tickets.room_id); the stored room_name text stays."""
     RoomDB.delete(room_id)
@@ -491,7 +491,7 @@ class CategoryFormSave(BaseModel):
 
 
 @router.put("/admin/category-forms/{category}")
-async def save_category_form(
+def save_category_form(
     category: str,
     payload: CategoryFormSave,
     user: dict = Depends(require_admin),
@@ -518,7 +518,7 @@ async def save_category_form(
 
 
 @router.delete("/admin/category-forms/{category}")
-async def delete_category_form(
+def delete_category_form(
     category: str,
     user: dict = Depends(require_admin),
 ):

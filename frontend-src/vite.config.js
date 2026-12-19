@@ -11,6 +11,16 @@ export default defineConfig({
     outDir: '../dist',
     emptyOutDir: true,
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        // Keep the framework in its own long-cached chunk. Recharts is NOT
+        // listed here on purpose: it's only imported by the lazy Analysis
+        // page, so Rollup already splits it into that async chunk.
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+        },
+      },
+    },
   },
 
   server: {

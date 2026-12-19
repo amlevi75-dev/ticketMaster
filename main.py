@@ -160,6 +160,23 @@ app.mount("/assets", StaticFiles(directory="dist/assets"), name="react-assets")
 # MAIN ENTRY POINT
 # ============================================================================
 
+import os as _os
+_INDEX_CACHE = {"mtime": None, "html": None}
+
+
+def _read_index_html():
+    """Read dist/index.html once and re-read only when it changes on disk."""
+    try:
+        mt = _os.path.getmtime("dist/index.html")
+    except OSError:
+        return None
+    if _INDEX_CACHE["mtime"] != mt:
+        with open("dist/index.html", encoding="utf-8") as f:
+            _INDEX_CACHE["html"] = f.read()
+        _INDEX_CACHE["mtime"] = mt
+    return _INDEX_CACHE["html"]
+
+
 @app.get("/{full_path:path}")
 async def serve_react(full_path: str):
     """Anything not claimed by an API route or a remaining Jinja route falls
@@ -173,10 +190,8 @@ async def serve_react(full_path: str):
     import json as _json
     import re as _re
 
-    try:
-        with open("dist/index.html", encoding="utf-8") as f:
-            doc = f.read()
-    except FileNotFoundError:
+    doc = _read_index_html()
+    if doc is None:
         return FileResponse("dist/index.html")
 
     brand = (getattr(config, "_config", {}) or {}).get("branding", {}) or {}

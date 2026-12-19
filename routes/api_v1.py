@@ -45,7 +45,7 @@ def _user_out(u: dict) -> UserOut:
 # ── Auth ─────────────────────────────────────────────────────────────────
 
 @router.post("/auth/login")
-async def login(payload: LoginRequest, response: Response):
+def login(payload: LoginRequest, response: Response):
     """Sign in. Sets the auth cookie; both React and Jinja read it."""
     try:
         user = authenticate_user(payload.username, payload.password)
@@ -66,14 +66,14 @@ async def login(payload: LoginRequest, response: Response):
 
 
 @router.post("/auth/logout")
-async def logout(response: Response):
+def logout(response: Response):
     """Sign out by clearing the cookie."""
     sign_out(response)
     return {"ok": True}
 
 
 @router.get("/auth/me", response_model=UserOut)
-async def me(user: dict = Depends(require_auth)):
+def me(user: dict = Depends(require_auth)):
     """Who is signed in. React calls this on load to restore the session."""
     return _user_out(user)
 
@@ -81,7 +81,7 @@ async def me(user: dict = Depends(require_auth)):
 # ── Dashboard ────────────────────────────────────────────────────────────
 
 @router.get("/dashboard")
-async def dashboard(
+def dashboard(
     request: Request,
     days: int = 30,
     entity: str = "tickets",
