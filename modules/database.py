@@ -31,6 +31,9 @@ including six real, confirmed bugs this conversion surfaced:
 """
 import json
 from datetime import datetime
+
+from psycopg2.errors import UndefinedTable
+
 from modules.config import config
 from modules.pg_db import get_db
 
@@ -282,6 +285,9 @@ class TicketDB:
         from modules.pg_db import returning_id
         
         with get_db() as conn:
+            # _next_num counts rows, so concurrent creates (e.g. a burst of
+            # webhooks) would get the same number. Held until commit.
+            conn.execute("SELECT pg_advisory_xact_lock(hashtext('ticket_number'))")
             ticket_number = TicketDB._next_num(conn)
             category_data_json = json.dumps(category_data) if category_data else '{}'
             
@@ -1604,6 +1610,59 @@ class TeamCategoryDB:
                     (team_id, json.dumps(categories))
                 )
             c.commit()
+
+
+class TeamProjectDB:
+    """
+    Which projects each team may send tickets to (outbound webhook), editable
+    from Admin. One row per team. No fallback: a team without a row has none.
+    Reads before migration 013 has run return nothing.
+    """
+
+    @staticmethod
+    def all():
+        """{team_id: [project, ...]} for every team that has projects."""
+        try:
+            with get_db() as c:
+                rows = _rows(c, "SELECT team_id, projects FROM team_project_map")
+        except UndefinedTable:
+            return {}
+        return {r["team_id"]: r["projects"] for r in rows}
+
+    @staticmethod
+    def set(team_id, projects):
+        with get_db() as c:
+            if projects:
+                c.execute(
+                    "INSERT INTO team_project_map(team_id, projects) VALUES(%s, %s::jsonb) "
+                    "ON CONFLICT (team_id) DO UPDATE SET projects = excluded.projects",
+                    (team_id, json.dumps(projects))
+                )
+            else:
+                c.execute("DELETE FROM team_project_map WHERE team_id=%s", (team_id,))
+
+
+class WebhookOutboundDB:
+    """The outbound webhook's connection, once saved from Admin (one row)."""
+
+    @staticmethod
+    def get():
+        """The saved row, or None if never saved or migration 013 hasn't run."""
+        try:
+            with get_db() as c:
+                return _one(c, "SELECT name, url, token FROM webhook_outbound")
+        except UndefinedTable:
+            return None
+
+    @staticmethod
+    def save(name, url, token):
+        with get_db() as c:
+            c.execute(
+                "INSERT INTO webhook_outbound(id, name, url, token) VALUES(1, %s, %s, %s) "
+                "ON CONFLICT (id) DO UPDATE SET name = excluded.name, "
+                "url = excluded.url, token = excluded.token",
+                (name, url, token)
+            )
 
 
 class CategoryFormDB:

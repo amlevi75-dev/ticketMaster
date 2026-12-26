@@ -106,6 +106,16 @@ export default function Admin() {
           }))
         }
       />
+
+      {data.webhook && (
+        <WebhookPanel
+          webhook={data.webhook}
+          teams={data.teams ?? []}
+          lang={lang}
+          t={t}
+          onChanged={(webhook) => setData((d) => ({ ...d, webhook }))}
+        />
+      )}
     </div>
   )
 }
@@ -1399,6 +1409,150 @@ function TeamCategoriesPanel({ teams, allCategories, teamCategories, canEdit, la
         <p className="hint" style={{ marginTop: 10 }}>{t('admin.teamcats.note')}</p>
       </div>
     </section>
+  )
+}
+
+/* ── Outbound webhook (system admins only) ───────────────────────────── */
+
+function WebhookPanel({ webhook, teams, lang, t, onChanged }) {
+  const toast = useToast()
+  const [name, setName] = useState(webhook.name)
+  const [url, setUrl] = useState(webhook.url)
+  const [token, setToken] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const save = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      const res = await api.saveWebhook({ name, url, token })
+      onChanged(res.webhook)
+      setName(res.webhook.name)
+      setUrl(res.webhook.url)
+      setToken('')
+      toast(t('admin.webhook.saved'))
+    } catch (err) {
+      toast(err.message, { tone: 'error', timeout: 7000 })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="card">
+      <div className="card-header">
+        <span className="card-title">{t('admin.webhook.title')}</span>
+      </div>
+      <div className="card-body">
+        <p className="hint" style={{ marginTop: 0 }}>{t('admin.webhook.lead')}</p>
+
+        <form className="webhook-form" onSubmit={save}>
+          <div className="field">
+            <label className="label" htmlFor="wh-name">{t('admin.webhook.name')}</label>
+            <input id="wh-name" className="input" value={name} maxLength={60} required
+              onChange={(e) => setName(e.target.value)} autoComplete="off" />
+          </div>
+          <div className="field webhook-url">
+            <label className="label" htmlFor="wh-url">{t('admin.webhook.url')}</label>
+            <input id="wh-url" className="input mono" type="url" dir="ltr" value={url} maxLength={500}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://kairos.company.com/api/webhooks/tickets" autoComplete="off" />
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="wh-token">{t('admin.webhook.token')}</label>
+            <input id="wh-token" className="input" type="password" dir={token ? 'ltr' : undefined} value={token} maxLength={500}
+              onChange={(e) => setToken(e.target.value)}
+              placeholder={webhook.has_token ? t('admin.webhook.tokenSet') : ''}
+              autoComplete="new-password" />
+          </div>
+          <button className="btn btn-primary" disabled={busy || !name.trim()}>
+            {busy ? t('common.saving') : t('common.save')}
+          </button>
+        </form>
+        <p className="hint">{t('admin.webhook.urlHint')}</p>
+
+        <h3 className="webhook-subhead">{t('admin.webhook.projectsTitle')}</h3>
+        <p className="hint">{t('admin.webhook.projectsLead')}</p>
+        <ul className="team-projects">
+          {teams.map((tm) => (
+            <TeamProjects
+              key={tm.id}
+              teamId={tm.id}
+              label={teamLabel(teams, tm.id, lang)}
+              projects={webhook.team_projects[tm.id] ?? []}
+              t={t}
+              onChanged={onChanged}
+            />
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+/** One team's projects. Adding and removing save straight away. */
+function TeamProjects({ teamId, label, projects, t, onChanged }) {
+  const toast = useToast()
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const save = async (next) => {
+    setBusy(true)
+    try {
+      const res = await api.saveTeamProjects(teamId, next)
+      onChanged(res.webhook)
+      setDraft('')
+      toast(t('admin.webhook.projectsSaved', { team: label }))
+    } catch (err) {
+      toast(err.message, { tone: 'error', timeout: 7000 })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const add = (e) => {
+    e.preventDefault()
+    const value = draft.trim()
+    if (value) save([...projects, value])
+  }
+
+  return (
+    <li>
+      <strong>{label}</strong>
+      <div className="team-projects-list">
+        {projects.length === 0 && (
+          <span className="text-muted small">{t('admin.webhook.noProjects')}</span>
+        )}
+        {projects.map((p) => (
+          <span key={p} className="chip">
+            {p}
+            <button
+              type="button"
+              className="chip-remove"
+              onClick={() => save(projects.filter((x) => x !== p))}
+              disabled={busy}
+              aria-label={t('admin.webhook.removeProject', { project: p, team: label })}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+      </div>
+      <form onSubmit={add}>
+        <input
+          className="input"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder={t('admin.webhook.projectName')}
+          aria-label={t('admin.webhook.addProjectFor', { team: label })}
+          maxLength={200}
+          autoComplete="off"
+        />
+        <button className="btn btn-secondary" disabled={busy || !draft.trim()}>
+          {t('common.add')}
+        </button>
+      </form>
+    </li>
   )
 }
 

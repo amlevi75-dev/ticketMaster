@@ -20,8 +20,9 @@ from fastapi import (
     Request,
     UploadFile,
 )
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from modules import outbound_webhook
 from modules.config import config
 from modules.database import TaskDB, TicketDB, UserDB
 from modules.log_setup import log_event
@@ -89,6 +90,10 @@ class CommentCreate(BaseModel):
     body: str
     is_internal: bool = False
     extra_emails: list[str] = []
+
+
+class TicketSend(BaseModel):
+    project_name: str = Field(max_length=200)
 
 
 # ── Access ───────────────────────────────────────────────────────────────
@@ -780,7 +785,18 @@ def ticket_options(user: dict = Depends(require_auth)):
         # True when the license has expired — the form disables submission and
         # shows a message. Creation is also blocked server-side in create_ticket.
         "license_expired": _license_expired(),
+        # Where staff can send a ticket as a task; null hides the panel.
+        "outbound_webhook": _outbound_webhook_for(user),
     }
+
+
+def _outbound_webhook_for(user: dict) -> dict | None:
+    """The outbound target with only the projects this user can send to."""
+    target = outbound_webhook.target() if can_manage(user) else None
+    if target and user["role"] != "system_admin":
+        team = user_team(user)
+        target["projects"] = {team: target["projects"].get(team, [])}
+    return target
 
 
 def _license_expired() -> bool:
@@ -1569,3 +1585,56 @@ def remove_collaborator(
         "collaborators": TicketDB.get_collaborators(ticket_id),
         "activity": TicketDB.get_activity(ticket_id),
     }
+
+
+# ── Send to another system ───────────────────────────────────────────────
+
+@router.post("/tickets/{ticket_id}/send")
+def send_ticket(
+    ticket_id: int,
+    payload: TicketSend,
+    user: dict = Depends(require_auth),
+):
+    """
+    Send the ticket to the configured outbound webhook, which opens a task.
+
+    Sent within the request rather than queued: the person clicking needs to
+    know whether the other system took it.
+    """
+    ticket = _load_or_404(ticket_id, user)
+    if not _can_manage_ticket(ticket, user):
+        raise HTTPException(
+            status_code=403, detail="Only this team's staff can send this ticket"
+        )
+
+    target = outbound_webhook.target()
+    if not target:
+        raise HTTPException(status_code=404, detail="No outbound webhook is configured")
+
+    _reject_if_finished(ticket, f"sending it to {target['name']}")
+
+    project = payload.project_name.strip()
+    if not project:
+        raise HTTPException(status_code=400, detail="Project name is required")
+    # The ticket's team decides, for admins too.
+    team = ticket.get("team") or DEFAULT_TEAM
+    if project not in target["projects"].get(team, []):
+        raise HTTPException(
+            status_code=403,
+            detail=f"The ticket's team can't send to this project: {project}",
+        )
+
+    fields = dict(ticket_id=ticket_id, ticket_number=ticket.get("ticket_number"),
+                  user=user["username"], target=target["name"], project=project)
+    try:
+        outbound_webhook.send_ticket(ticket, project)
+    except outbound_webhook.WebhookError as e:
+        log_event(log, logging.WARNING, "Ticket webhook failed",
+                  action="ticket_send_failed", error=str(e), **fields)
+        raise HTTPException(status_code=502, detail=str(e))
+
+    log_event(log, logging.INFO, "Ticket sent by webhook", action="ticket_sent", **fields)
+    TicketDB.log_activity(
+        ticket_id, user["id"], "sent by webhook", f"{target['name']}: {project}"
+    )
+    return {"activity": TicketDB.get_activity(ticket_id)}

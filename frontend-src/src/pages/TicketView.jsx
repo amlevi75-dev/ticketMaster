@@ -101,6 +101,8 @@ export default function TicketView() {
   const isClosed = ticket.status === 'closed'
   const canEditCollaborators = can_manage || is_reporter
   const teams = options?.teams ?? []
+  // Only the projects assigned to the ticket's team; none hides the panel.
+  const sendProjects = options?.outbound_webhook?.projects[ticket.team || 'it'] ?? []
 
   /** Merge a server response into local state, then confirm with a toast. */
   const applyTicket = (res, msg = t('ticket.updated_ok')) => {
@@ -217,6 +219,20 @@ export default function TicketView() {
 
           {can_manage && (
             <RelatedTasks tasks={tasks ?? []} ticketId={ticket.id} canCreate={!isFinished} t={t} />
+          )}
+
+          {can_manage && !isFinished && sendProjects.length > 0 && (
+            <SendTicket
+              key={ticket.team}
+              ticketId={ticket.id}
+              name={options.outbound_webhook.name}
+              projects={sendProjects}
+              lastSent={activity.find((a) => a.action === 'sent by webhook')}
+              lang={lang}
+              t={t}
+              confirm={confirm}
+              onSent={(res) => applyTicket(res, null)}
+            />
           )}
 
           <Attachments
@@ -941,6 +957,71 @@ function RelatedTasks({ tasks, ticketId, canCreate, t }) {
               </li>
             ))}
           </ul>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/**
+ * Sends the ticket to the configured outside system, which opens a task.
+ * `projects` are the ones the ticket's team may send to.
+ */
+function SendTicket({ ticketId, name, projects, lastSent, lang, t, confirm, onSent }) {
+  const [project, setProject] = useState('')
+  const [busy, setBusy] = useState(false)
+  const toast = useToast()
+
+  const send = async (e) => {
+    e.preventDefault()
+    if (lastSent) {
+      const ok = await confirm({
+        title: t('ticket.send.againTitle'),
+        message: t('ticket.send.againText'),
+        confirmLabel: t('ticket.send.again'),
+      })
+      if (!ok) return
+    }
+    setBusy(true)
+    try {
+      onSent(await api.sendTicket(ticketId, project))
+      setProject('')
+      toast(t('ticket.send.sent', { name }))
+    } catch (err) {
+      toast(err.message, { tone: 'error', timeout: 7000 })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="card">
+      <div className="card-header">{t('ticket.send.title', { name })}</div>
+      <div className="card-body">
+        <form className="send-ticket" onSubmit={send}>
+          <select
+            className="select"
+            value={project}
+            disabled={busy}
+            onChange={(e) => setProject(e.target.value)}
+            aria-label={t('ticket.send.project')}
+          >
+            <option value="">{t('ticket.send.pickProject')}</option>
+            {projects.map((p) => (
+              <option key={p} value={p}>{p}</option>
+            ))}
+          </select>
+          <button className="btn btn-secondary" disabled={busy || !project}>
+            {busy ? t('ticket.send.sending') : t('ticket.send.button')}
+          </button>
+        </form>
+        {lastSent && (
+          <p className="text-muted small send-last">
+            {t('ticket.send.lastSent', {
+              when: fmtRelative(lastSent.created_at, lang),
+              detail: lastSent.detail,
+            })}
+          </p>
         )}
       </div>
     </section>

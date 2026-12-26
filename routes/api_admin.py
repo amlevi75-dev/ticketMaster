@@ -7,17 +7,25 @@ that has not changed. Departments used to be the same, but are now stored in
 the `departments` table so they can be managed from this screen.
 """
 
+import logging
 from typing import Optional
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException
+from psycopg2.errors import UndefinedTable
 from pydantic import BaseModel, Field
 
+from modules import outbound_webhook
 from modules.config import config
 from modules.database import (
-    CategoryFormDB, DepartmentDB, RoomDB, SlaDB, TeamCategoryDB, TeamDB, UserDB, get_db,
+    CategoryFormDB, DepartmentDB, RoomDB, SlaDB, TeamCategoryDB, TeamDB,
+    TeamProjectDB, UserDB, WebhookOutboundDB, get_db,
 )
+from modules.log_setup import log_event
 from utils.teams import DEFAULT_TEAM, all_teams, categories_for, team_ids
 from utils.auth import require_admin, require_it
+
+log = logging.getLogger(__name__)
 
 FIELD_TYPES = ("text", "textarea", "select", "multiselect", "checkbox")
 
@@ -167,6 +175,16 @@ class TeamCategoriesSave(BaseModel):
     categories: list[str]
 
 
+class WebhookSave(BaseModel):
+    name: str = Field(max_length=60)
+    url: str = Field(max_length=500)
+    token: Optional[str] = Field(default=None, max_length=500)   # empty = keep the current one
+
+
+class TeamProjectsSave(BaseModel):
+    projects: list[str]
+
+
 # ── Read ─────────────────────────────────────────────────────────────────
 
 @router.get("/admin")
@@ -192,6 +210,19 @@ def admin_overview(user: dict = Depends(require_it)):
         "is_admin": user["role"] == "system_admin",
         "current_user_id": user["id"],
         "license": _license_status(),
+        # Admins only: the rest of this screen is readable by all IT staff.
+        "webhook": _webhook_settings() if user["role"] == "system_admin" else None,
+    }
+
+
+def _webhook_settings() -> dict:
+    """Outbound webhook settings for Admin. The token itself is never returned."""
+    conf = outbound_webhook.settings()
+    return {
+        "name": conf["name"],
+        "url": conf["url"],
+        "has_token": bool(conf["token"]),
+        "team_projects": TeamProjectDB.all(),
     }
 
 
@@ -508,7 +539,94 @@ def delete_team(team_id: str, user: dict = Depends(require_admin)):
         )
 
     TeamDB.delete(team_id)
+    # Otherwise a later team with the same id would inherit its projects.
+    if team_id in TeamProjectDB.all():
+        TeamProjectDB.set(team_id, [])
     return {"teams": all_teams()}
+
+
+# ── Outbound webhook ─────────────────────────────────────────────────────
+
+_WEBHOOK_NOT_MIGRATED = "Run migrations/013_outbound_webhook.sql on the database first"
+
+
+def _origin(url: str) -> tuple:
+    """(scheme, host, port), or ValueError if it isn't a usable http(s) URL."""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError("not an http(s) URL")
+    return parts.scheme, parts.hostname, parts.port
+
+
+@router.put("/admin/webhook")
+def save_webhook(payload: WebhookSave, user: dict = Depends(require_admin)):
+    """Save where tickets are sent. Overrides config.yaml from then on, without
+    a restart. An empty url turns sending off."""
+    name = payload.name.strip()
+    url = payload.url.strip()
+    token = (payload.token or "").strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="System name is required")
+    if not (token.isascii() and token.isprintable()):
+        raise HTTPException(status_code=400, detail="The token has invalid characters")
+
+    current = outbound_webhook.settings()
+    if url:
+        try:
+            origin = _origin(url)
+        except ValueError:
+            raise HTTPException(
+                status_code=400, detail="The address must be a full http:// or https:// URL"
+            )
+        if not token and current["token"]:
+            # The token is never shown, so don't let a changed address reveal
+            # it to a different server.
+            try:
+                same_server = _origin(current["url"]) == origin
+            except ValueError:
+                same_server = False
+            if not same_server:
+                raise HTTPException(
+                    status_code=400,
+                    detail="The address points to a different server, so enter its token",
+                )
+            token = current["token"]
+
+    try:
+        WebhookOutboundDB.save(name, url, token)
+    except UndefinedTable:
+        raise HTTPException(status_code=503, detail=_WEBHOOK_NOT_MIGRATED)
+
+    log_event(log, logging.INFO, "Outbound webhook settings changed",
+              action="webhook_settings_changed", user=user["username"],
+              target=name, enabled=bool(url))
+    return {"webhook": _webhook_settings()}
+
+
+@router.put("/admin/team-projects/{team_id}")
+def save_team_projects(
+    team_id: str,
+    payload: TeamProjectsSave,
+    user: dict = Depends(require_admin),
+):
+    """Set the projects a team may send tickets to. An empty list means the
+    team can't send any."""
+    if team_id not in team_ids():
+        raise HTTPException(status_code=400, detail=f"Unknown team: {team_id}")
+
+    projects = list(dict.fromkeys(p.strip() for p in payload.projects if p.strip()))
+    if any(len(p) > 200 for p in projects):
+        raise HTTPException(status_code=400, detail="Project name is too long")
+
+    try:
+        TeamProjectDB.set(team_id, projects)
+    except UndefinedTable:
+        raise HTTPException(status_code=503, detail=_WEBHOOK_NOT_MIGRATED)
+
+    log_event(log, logging.INFO, "Team projects changed",
+              action="team_projects_changed", user=user["username"],
+              team=team_id, projects=projects)
+    return {"webhook": _webhook_settings()}
 
 
 # ── Rooms ────────────────────────────────────────────────────────────────

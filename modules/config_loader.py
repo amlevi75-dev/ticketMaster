@@ -161,6 +161,17 @@ class Config:
     def oidc(self):
         return self._config.get('oidc', {})
 
+    # Inbound webhooks: systems allowed to open tickets
+    @property
+    def webhook_sources(self):
+        return (self._config.get('webhooks') or {}).get('sources') or []
+
+    # Outbound webhook: where staff can send a ticket to become a task.
+    # Read it through outbound_webhook.settings(), since Admin can override it.
+    @property
+    def webhook_outbound(self):
+        return (self._config.get('webhooks') or {}).get('outbound') or {}
+
     # Exchange / email
     @property
     def exchange(self):

@@ -65,6 +65,8 @@ export const api = {
     request(`/tickets/${id}`, { method: 'PATCH', body: data }),
   addComment: (id, data) =>
     request(`/tickets/${id}/comments`, { method: 'POST', body: data }),
+  sendTicket: (id, projectName) =>
+    request(`/tickets/${id}/send`, { method: 'POST', body: { project_name: projectName } }),
   ssoStatus: () => request('/auth/sso/status'),
   mentionable: (ticketId, q) =>
     request(`/tickets/${ticketId}/mentionable?q=${encodeURIComponent(q)}`),
@@ -129,6 +131,12 @@ export const api = {
     request(`/admin/team-categories/${encodeURIComponent(teamId)}`, {
       method: 'PUT',
       body: { categories },
+    }),
+  saveWebhook: (settings) => request('/admin/webhook', { method: 'PUT', body: settings }),
+  saveTeamProjects: (teamId, projects) =>
+    request(`/admin/team-projects/${encodeURIComponent(teamId)}`, {
+      method: 'PUT',
+      body: { projects },
     }),
   deleteTeam: (id) => request(`/admin/teams/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   addRoom: (name, floor) =>

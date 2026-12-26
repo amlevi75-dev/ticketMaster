@@ -27,7 +27,7 @@ from utils.helpers import get_context, templates, flash
 import os
 import logging
 from routes import language
-from routes import api_v1, api_tickets, api_tasks, api_analysis, api_admin, api_sso
+from routes import api_v1, api_tickets, api_tasks, api_analysis, api_admin, api_sso, api_webhook
 from modules.log_setup import configure_logging
 
 configure_logging()   # writes logs/app.jsonl by default
@@ -47,6 +47,11 @@ logging.basicConfig(
 # Import configuration and database
 from modules.database import init_database
 from modules.config import config
+from modules.signing_keys import jwt_signing_key, session_signing_key
+
+# Refuse to start without strong signing keys (raises RuntimeError).
+jwt_signing_key()
+session_signing_key()
 
 # Import route modules
 # auth_router / tickets_router / tasks_router / admin_router / analysis_router
@@ -71,13 +76,14 @@ app.include_router(api_tasks.router)
 app.include_router(api_analysis.router)
 app.include_router(api_admin.router)
 app.include_router(api_sso.router, tags=["SSO"])
+app.include_router(api_webhook.router)
 
 # Session middleware — still needed: the surviving Jinja page below
 # (/admin/test-email) uses flash(), which is session-backed. The rest of the
 # app's own auth is the separate JWT-in-cookie system in utils.auth, not this.
 app.add_middleware(
     SessionMiddleware,
-    secret_key=os.environ.get("SECRET_KEY", "your-secret-key-change-in-production")
+    secret_key=session_signing_key()
 )
 
 # Static files

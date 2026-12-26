@@ -91,7 +91,21 @@ export const EXTRA_EN = {
         uploaded: 'attached a file',
         'added collaborator': 'added a collaborator',
         'removed collaborator': 'removed a collaborator',
+        'sent by webhook': 'sent the ticket to',
       },
+    },
+
+    send: {
+      title: 'Send to {name}',
+      project: 'Project name',
+      pickProject: 'Choose a project…',
+      button: 'Send',
+      sending: 'Sending…',
+      sent: 'Ticket sent to {name}.',
+      lastSent: 'Last sent {when} ({detail})',
+      againTitle: 'Send this ticket again?',
+      againText: 'It was already sent. Sending it again may create a second task.',
+      again: 'Send again',
     },
 
     closeOwn: {
@@ -143,6 +157,23 @@ export const EXTRA_EN = {
   },
 
   admin: {
+    webhook: {
+      title: 'Webhook: send tickets to another system',
+      lead: 'Staff can send a ticket to this system, which opens a task from it.',
+      name: 'System name',
+      url: 'Address (URL)',
+      token: 'Token',
+      tokenSet: 'Saved. Type to replace',
+      urlHint: 'Leave the address empty to turn sending off. This also clears the token.',
+      saved: 'Webhook settings saved.',
+      projectsTitle: 'Projects per team',
+      projectsLead: 'Each team can send tickets only to its own projects. Type each name exactly as it appears in the other system.',
+      noProjects: 'No projects, so this team can’t send tickets',
+      projectName: 'Project name',
+      addProjectFor: 'Add a project for {team}',
+      removeProject: 'Remove {project} from {team}',
+      projectsSaved: 'Projects saved for {team}.',
+    },
     lead: 'People, access and response targets.',
     actions: 'Actions',
     searchPeople: 'Search people…',
@@ -269,7 +300,21 @@ export const EXTRA_HE = {
         uploaded: 'צירף/ה קובץ',
         'added collaborator': 'הוסיף/ה משתף/ת פעולה',
         'removed collaborator': 'הסיר/ה משתף/ת פעולה',
+        'sent by webhook': 'שלח/ה את הקריאה אל',
       },
+    },
+
+    send: {
+      title: 'שליחה אל {name}',
+      project: 'שם הפרויקט',
+      pickProject: 'בחרו פרויקט…',
+      button: 'שלח',
+      sending: 'שולח…',
+      sent: 'הקריאה נשלחה אל {name}.',
+      lastSent: 'נשלחה לאחרונה {when} ({detail})',
+      againTitle: 'לשלוח את הקריאה שוב?',
+      againText: 'הקריאה כבר נשלחה. שליחה נוספת עלולה ליצור משימה כפולה.',
+      again: 'שלח שוב',
     },
 
     closeOwn: {
@@ -321,6 +366,23 @@ export const EXTRA_HE = {
   },
 
   admin: {
+    webhook: {
+      title: 'Webhook: שליחת קריאות למערכת אחרת',
+      lead: 'הצוות יכול לשלוח קריאה למערכת הזו, והיא פותחת ממנה משימה.',
+      name: 'שם המערכת',
+      url: 'כתובת (URL)',
+      token: 'אסימון (Token)',
+      tokenSet: 'שמור. הקלידו כדי להחליף',
+      urlHint: 'השאירו את הכתובת ריקה כדי לכבות את השליחה. הפעולה גם מוחקת את האסימון.',
+      saved: 'הגדרות ה‑Webhook נשמרו.',
+      projectsTitle: 'פרויקטים לפי צוות',
+      projectsLead: 'כל צוות יכול לשלוח קריאות רק לפרויקטים שלו. הקלידו כל שם בדיוק כפי שהוא מופיע במערכת השנייה.',
+      noProjects: 'אין פרויקטים, ולכן הצוות לא יכול לשלוח קריאות',
+      projectName: 'שם הפרויקט',
+      addProjectFor: 'הוספת פרויקט עבור {team}',
+      removeProject: 'הסרת {project} מ{team}',
+      projectsSaved: 'הפרויקטים נשמרו עבור {team}.',
+    },
     lead: 'אנשים, הרשאות ויעדי מענה.',
     actions: 'פעולות',
     searchPeople: 'חיפוש אנשים…',

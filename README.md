@@ -247,7 +247,8 @@ Optional. `email_helper.py` builds notifications (ticket created, assigned, comm
 2. **Backend**: Python environment with FastAPI/uvicorn/psycopg2/ldap3 etc.; run as an NSSM Windows service on port 8030.
 3. **Database**: PostgreSQL reachable per `config.postgres`; apply migrations (§12) then `migrate_config_to_db.py`.
 4. **Config**: a complete `config.yaml` (not the reference stub) with the real `postgres` block.
-5. **Restart** the service after backend changes; rebuild `dist/` after frontend changes.
+5. **Signing keys**: the app refuses to start unless `jwt.secret` (in `config.yaml`) and the `SECRET_KEY` environment variable (NSSM: `nssm edit <service>` → Environment tab) are each at least 32 characters. Generate a separate value for each: `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+6. **Restart** the service after backend changes; rebuild `dist/` after frontend changes.
 
 > **Critical operational note:** `config.postgres.name` must point at the database that actually holds the schema and data. A wrong DB name surfaces as login failures (`users` table "not found" or empty results), not an obvious config error.
 
