@@ -136,3 +136,89 @@
   font-size: var(--fs-sm);
   color: var(--text);
 }
+
+/* ── Outbound webhook ─────────────────────────────────────────────────── */
+
+.webhook-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.webhook-form .field {
+  flex: 1 1 160px;
+  margin: 0;
+}
+
+.webhook-form .webhook-url {
+  flex: 3 1 320px;
+}
+
+.webhook-subhead {
+  margin: 22px 0 4px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.team-projects {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-projects > li {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 4fr) minmax(220px, 2fr);
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.team-projects form {
+  display: flex;
+  gap: 8px;
+}
+
+.team-projects .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.team-projects-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.team-projects-list .chip {
+  height: auto;
+  min-height: 28px;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.chip-remove {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chip-remove:hover {
+  color: var(--text);
+}
+
+@media (max-width: 700px) {
+  .team-projects > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

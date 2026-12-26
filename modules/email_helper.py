@@ -17,6 +17,7 @@ exchange.enabled is false or a specific flag is off, so a disabled mail
 config never blocks the action that triggered the notification.
 """
 import logging
+from html import escape
 
 from modules.config import config
 from modules.exchange_client import exchange_client
@@ -54,8 +55,8 @@ def send_ticket_created_notification(ticket: dict, extra_recipients=None) -> boo
     subject = f"[{ticket.get('ticket_number', '?')}] New ticket: {ticket.get('subject', '')}"
     body = f"""
         <h3>New ticket opened</h3>
-        <p><b>{ticket.get('ticket_number', '?')}</b>: {ticket.get('subject', '')}</p>
-        <p>{ticket.get('description', '')}</p>
+        <p><b>{ticket.get('ticket_number', '?')}</b>: {escape(ticket.get('subject') or '')}</p>
+        <p>{escape(ticket.get('description') or '')}</p>
         <p>Priority: {ticket.get('priority', '')} · Category: {ticket.get('category', '')}</p>
     """
     return exchange_client.send_email(recipients, subject, body, is_html=True)

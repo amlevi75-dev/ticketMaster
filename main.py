@@ -27,7 +27,7 @@ from utils.helpers import get_context, templates, flash
 import os
 import logging
 from routes import language
-from routes import api_v1, api_tickets, api_tasks, api_analysis, api_admin, api_sso
+from routes import api_v1, api_tickets, api_tasks, api_analysis, api_admin, api_sso, api_webhook
 from modules.log_setup import configure_logging
 
 configure_logging()   # writes logs/app.jsonl by default
@@ -71,6 +71,7 @@ app.include_router(api_tasks.router)
 app.include_router(api_analysis.router)
 app.include_router(api_admin.router)
 app.include_router(api_sso.router, tags=["SSO"])
+app.include_router(api_webhook.router)
 
 # Session middleware — still needed: the surviving Jinja page below
 # (/admin/test-email) uses flash(), which is session-backed. The rest of the

@@ -129,6 +129,24 @@ jwt:
   secret: "..."   # generate: python -c "import secrets; print(secrets.token_urlsafe(48))"
   expire_hours: 8
 
+# ── Webhooks (see WEBHOOK.md) ────────────────────────────────────────────
+webhooks:
+  # Inbound: systems allowed to open tickets via POST /api/v1/webhooks/tickets.
+  # Omit to keep the endpoint closed.
+  sources:
+    - name: monitoring
+      token: "..."   # generate as for jwt.secret; 32 characters minimum
+      reporter: svc-monitoring   # username of an existing user
+
+  # Outbound: adds a "Send to Kairos" panel to tickets, for staff. Used until
+  # the connection is saved in Admin, which then takes over (except ca_bundle).
+  # Each team's projects are assigned in Admin.
+  outbound:
+    name: Kairos                 # shown on the button
+    url: "https://kairos.company.com/api/webhooks/tickets"
+    token: "..."                 # sent as a bearer token; the listener checks it
+    # ca_bundle: "C:/certs/company-root-ca.pem"   # for an internal CA
+
 # ── Postgres (NOT yet wired into the running app — see
 #    postgres-migration-in-progress/README.md before using this) ─────────
 postgres:

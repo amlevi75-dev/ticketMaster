@@ -69,11 +69,12 @@ Design goals:
 
 ### `routes/` (HTTP layer, all under `/api/v1`)
 - **`api_v1.py`** — auth (`/auth/login`, `/auth/logout`, `/auth/me`) and the dashboard (`/dashboard`).
-- **`api_tickets.py`** — ticket CRUD, options (`/tickets/options`), search, comments, collaborators, mentions, attachments, close/reopen, subject edit, category-answer validation, dynamic category forms.
+- **`api_tickets.py`** — ticket CRUD, options (`/tickets/options`), search, comments, collaborators, mentions, attachments, close/reopen, subject edit, category-answer validation, dynamic category forms, sending a ticket to the outbound webhook.
 - **`api_tasks.py`** — tasks (IT-only): list, create, status change, comments. Task detail editing (`PATCH /tasks/{id}`) where present.
 - **`api_analysis.py`** — analysis breakdowns and trends, team-scoped.
 - **`api_admin.py`** — admin overview and all admin mutations (roles, team assignment, password reset, SLA, teams, team→categories, departments, rooms, category forms).
 - **`api_sso.py`** — ADFS OIDC login/callback.
+- **`api_webhook.py`** — inbound webhook (`POST /webhooks/tickets`) for other systems to open tickets; per-source bearer token from `config.webhooks`. See `WEBHOOK.md`.
 
 ### `modules/` (domain / infrastructure)
 - **`database.py`** — all DB access classes: `UserDB`, `TicketDB`, `TaskDB`, `RoomDB`, `DepartmentDB`, `TeamDB`, `TeamCategoryDB`, `CategoryFormDB`, `SlaDB`, plus `get_db`, `_rows`, `_one`, `init_database`.
@@ -82,6 +83,7 @@ Design goals:
 - **`ad_auth.py`** — AD password bind (`authenticate`), service-account directory lookup (`lookup_user`), DB sync (`sync_user_to_db`), group→role / group→team mapping.
 - **`oidc_auth.py`** — ADFS OIDC discovery, token exchange, claim handling.
 - **`simple_auth.py`** — local username/password check against `user_passwords` (SHA-256).
+- **`outbound_webhook.py`** — sends a ticket to another system (Kairos) as a task; connection and per-team projects from Admin, connection falling back to `config.webhooks.outbound`. See `WEBHOOK.md`.
 - **`email_helper.py` / `exchange_client.py`** — builds and sends notification emails (SMTP/EWS). `exchange_client.py` is the one that imports `smtplib`.
 - **`team_stats.py`** — the team-scoped queries powering the dashboard and analysis (the live code path, separate from `database.py`'s legacy Dashboard/Analysis classes).
 - **`log_setup.py`** — structured logging (optionally shipped to Elastic/Filebeat).
@@ -107,6 +109,8 @@ Core tables (column lists are the logical/primary fields):
 - **`departments`** — `id`, `name` (UNIQUE). *(migration 004)*
 - **`teams`** — `id` (PK, slug), `name`, `name_he`. *(migration 007)*
 - **`team_category_map`** — `team_id` (PK), `categories` (JSONB ordered list). *(migration 008)*
+- **`webhook_outbound`** — single row: `name`, `url`, `token` (plain text). *(migration 013)*
+- **`team_project_map`** — `team_id` (PK), `projects` (JSONB ordered list). *(migration 013)*
 - **`category_forms`** — `category` (PK), `fields` (JSONB array of field defs). *(migration 006)*
 
 Comments and attachments are stored in their own tables / columns referenced by ticket and task ids.
@@ -199,11 +203,13 @@ Editable live from the Admin screen, no restart:
 | SLA targets | `sla_config` | `PUT /admin/sla` | per priority, minutes |
 | Teams | `teams` | `POST /admin/teams`, `DELETE /admin/teams/{id}` | id is immutable key; can't delete default or a team with users |
 | Team → categories | `team_category_map` | `PUT /admin/team-categories/{id}` | empty = fall back to config/flat |
+| Outbound webhook | `webhook_outbound` | `PUT /admin/webhook` | falls back to config until first saved; token never returned |
+| Team → projects | `team_project_map` | `PUT /admin/team-projects/{id}` | no fallback: empty = team can't send tickets |
 | Departments | `departments` | `POST`/`DELETE /admin/departments` | text on tickets, no FK |
 | Rooms | `rooms` | `POST`/`DELETE /admin/rooms` | name match case-insensitive |
 | Category fields | `category_forms` | `PUT`/`DELETE /admin/category-forms/{category}` | full field builder |
 
-All of these resolve **DB-first with config fallback**, so the app is safe to deploy before the data is migrated in.
+Except for team → projects, these resolve **DB-first with config fallback**, so the app is safe to deploy before the data is migrated in.
 
 ---
 
@@ -219,6 +225,8 @@ The project migrated from SQLite to PostgreSQL. Recurring migration pitfalls tha
 3. `006_category_forms.sql` — `category_forms` table.
 4. `007_teams.sql` — `teams` table.
 5. `008_team_categories.sql` — `team_category_map` table.
+6. `013_outbound_webhook.sql` — `webhook_outbound` and `team_project_map` tables (see `migrations/` for 009–012).
+
 Then `migrate_config_to_db.py` imports existing `teams`, `team_categories`, `category_forms`, and `rooms` from `config.yaml` so they become editable in Admin.
 
 ---

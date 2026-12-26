@@ -512,6 +512,20 @@
   flex: 1;
 }
 
+.send-ticket {
+  display: flex;
+  gap: 8px;
+}
+
+.send-ticket .select {
+  flex: 1;
+  min-width: 0;
+}
+
+.send-last {
+  margin-top: 8px;
+}
+
 .close-own {
   border-color: #b6e6c8;
   background: var(--ok-soft);
