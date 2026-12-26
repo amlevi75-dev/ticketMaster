@@ -125,6 +125,8 @@ oidc:
   # display_name_claim: displayname
 
 # ── Session signing ──────────────────────────────────────────────────────
+# Required, 32 characters minimum: the app won't start without it. It also
+# needs a separate SECRET_KEY environment variable of the same strength.
 jwt:
   secret: "..."   # generate: python -c "import secrets; print(secrets.token_urlsafe(48))"
   expire_hours: 8

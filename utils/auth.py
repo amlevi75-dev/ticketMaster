@@ -23,6 +23,7 @@ import jwt
 from fastapi import Depends, HTTPException, Request
 
 from modules.config import config
+from modules.signing_keys import jwt_signing_key
 
 log = logging.getLogger(__name__)
 
@@ -32,15 +33,7 @@ STAFF_ROLES = ("it_staff", "system_admin")
 
 
 def _secret() -> str:
-    secret = getattr(config, "jwt_secret", None)
-    if not secret:
-        log.warning(
-            "config.jwt_secret is not set — falling back to an insecure "
-            "placeholder. Anyone who can read the source can forge a login. "
-            "Set jwt.secret in config.yaml before this is reachable by anyone."
-        )
-        return "insecure-placeholder-set-jwt-secret-in-config"
-    return secret
+    return jwt_signing_key()
 
 
 # ── Session issuance ─────────────────────────────────────────────────────

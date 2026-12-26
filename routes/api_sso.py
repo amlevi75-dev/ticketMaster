@@ -22,6 +22,7 @@ from fastapi.responses import RedirectResponse
 from modules.config import config
 from modules.log_setup import log_event
 from modules.oidc_auth import OIDCError, oidc_client, sync_user, user_from_claims
+from modules.signing_keys import jwt_signing_key
 from utils.auth import sign_in
 
 log = logging.getLogger(__name__)
@@ -49,7 +50,7 @@ def _flow_secret() -> str:
     # configure and rotate — this cookie lives for ten minutes and never
     # leaves the server's own round trip, so sharing the key carries none of
     # the risk that reusing a long-lived secret would.
-    return config.jwt_secret or "insecure-placeholder-set-jwt-secret-in-config"
+    return jwt_signing_key()
 
 
 def _sign_flow(data: dict) -> str:
