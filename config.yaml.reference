@@ -49,24 +49,6 @@ departments:
 # Which teams collect an asset tag on new tickets. Defaults to [it] if omitted.
 asset_teams: [it]
 
-# ── Social Media category fields ────────────────────────────────────────
-social_media_platforms:
-  - Facebook
-  - Instagram
-  - LinkedIn
-  - X / Twitter
-  - TikTok
-
-social_media_sources:
-  - Marketing request
-  - Customer complaint
-  - Internal request
-
-social_media_accounts:
-  - Company Facebook Page
-  - Company Instagram
-  - Company LinkedIn
-
 # ── Config-driven category question forms ───────────────────────────────
 # Optional. See CATEGORY-FORMS.md for the full field reference — text,
 # textarea, select, multiselect, checkbox, show_if conditions. Leave as {}
